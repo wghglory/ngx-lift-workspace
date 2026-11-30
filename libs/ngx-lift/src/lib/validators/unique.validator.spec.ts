@@ -24,6 +24,49 @@ describe('UniqueValidator', () => {
     expect(firstStatus()).toBe('VALID');
   });
 
+  it('publishes nested child errors after the outer form has refreshed its value', () => {
+    const fields = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const outer = new FormGroup({fields});
+    const status = TestBed.runInInjectionContext(() => controlStatus(fields.controls.a));
+    const observed: (string | null | undefined)[] = [];
+    outer.statusChanges.subscribe(() => observed.push(outer.value.fields?.b));
+
+    for (const [value, expectedStatus] of [
+      ['a', 'INVALID'],
+      ['b', 'VALID'],
+    ] as const) {
+      observed.length = 0;
+      fields.controls.b.setValue(value);
+      expect(observed.length).toBeGreaterThan(0);
+      expect(new Set(observed)).toEqual(new Set([value]));
+      expect(status()).toBe(expectedStatus);
+    }
+  });
+
+  it('delivers a nested onlySelf update to the affected sibling', async () => {
+    const fields = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const outer = new FormGroup({fields});
+    const status = TestBed.runInInjectionContext(() => controlStatus(fields.controls.a));
+    fields.patchValue({b: 'a'}, {onlySelf: true});
+    await Promise.resolve();
+
+    expect(status()).toBe('INVALID');
+    expect(outer.value.fields?.b).toBe('b');
+  });
+
+  it('keeps silent nested validation silent through an unrelated outer update', async () => {
+    const fields = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const outer = new FormGroup({fields, other: new FormControl('')});
+    const changes = vi.fn();
+    fields.controls.a.statusChanges.subscribe(changes);
+    fields.patchValue({b: 'a'}, {emitEvent: false});
+    outer.controls.other.setValue('changed');
+    await Promise.resolve();
+
+    expect(fields.controls.a.hasError('notUnique')).toBe(true);
+    expect(changes).not.toHaveBeenCalled();
+  });
+
   it('validates duplicate values in a FormGroup and removes only its own errors', () => {
     const first = new FormControl('same');
     const second = new FormControl('same');
