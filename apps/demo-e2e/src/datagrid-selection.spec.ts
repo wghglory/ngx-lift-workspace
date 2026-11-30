@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {expect, test, type Page} from '@playwright/test';
 
 import {expectAccessible} from './support/accessibility';
@@ -113,9 +114,9 @@ test('real fields have unique names, descriptions and light-theme accessibility'
     const labelGroup = page.getByTestId(example).locator('app-organization-picker .field-label');
     const label = await labelGroup.locator(':scope > label').boundingBox();
     const signpost = await labelGroup.locator(':scope > clr-signpost').boundingBox();
-    expect(label).not.toBeNull();
-    expect(signpost).not.toBeNull();
-    const gap = (signpost?.x ?? 0) - ((label?.x ?? 0) + (label?.width ?? 0));
+    assert.ok(label);
+    assert.ok(signpost);
+    const gap = signpost.x - (label.x + label.width);
     expect(gap).toBeGreaterThanOrEqual(4);
     expect(gap).toBeLessThanOrEqual(12);
   }

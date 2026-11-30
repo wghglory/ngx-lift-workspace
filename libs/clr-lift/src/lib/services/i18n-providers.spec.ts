@@ -10,7 +10,7 @@ import {ClrLiftI18nService} from './clr-lift-i18n.service';
 describe('provideClrLiftI18n', () => {
   const browserLanguage = 'de-DE';
 
-  function configure(providers: Parameters<typeof TestBed.configureTestingModule>[0]['providers']): void {
+  function configure(providers: NonNullable<Parameters<typeof TestBed.configureTestingModule>[0]['providers']>): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({providers: [{provide: PLATFORM_ID, useValue: 'browser'}, ...providers]});
   }

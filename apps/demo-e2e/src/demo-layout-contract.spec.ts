@@ -181,8 +181,11 @@ test('floating devtools launcher drags, docks, and clears a footer action', asyn
   await expect(page.getByRole('region', {name: 'Query devtools', exact: true})).toBeVisible();
 });
 
-test('floating launcher handles a native touch drag without opening on release', async ({browser, browserName}) => {
-  test.skip(browserName !== 'chromium', 'Native touch injection uses CDP; other engines cover touch-pointer handlers.');
+test('floating launcher handles a native touch drag without opening on release', async ({
+  browser,
+  browserName,
+}, testInfo) => {
+  testInfo.skip(browserName !== 'chromium', 'Native touch injection requires CDP.');
   const context = await browser.newContext({hasTouch: true, viewport: {width: 400, height: 700}});
   const page = await context.newPage();
   try {

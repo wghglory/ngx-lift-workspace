@@ -2,14 +2,14 @@ import {afterEach, beforeEach, describe, expect, expectTypeOf, it, vi} from 'vit
 import {downloadFile} from './file-download.util';
 
 describe('downloadFile', () => {
-  let createObjectURLMock: ReturnType<typeof vi.fn>;
-  let revokeObjectURLMock: ReturnType<typeof vi.fn>;
+  let createObjectURLMock: ReturnType<typeof vi.fn<typeof URL.createObjectURL>>;
+  let revokeObjectURLMock: ReturnType<typeof vi.fn<typeof URL.revokeObjectURL>>;
   let clickMock: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    createObjectURLMock = vi.fn().mockReturnValue('blob:mock-url');
-    revokeObjectURLMock = vi.fn();
+    createObjectURLMock = vi.fn<typeof URL.createObjectURL>().mockReturnValue('blob:mock-url');
+    revokeObjectURLMock = vi.fn<typeof URL.revokeObjectURL>();
     window.URL.createObjectURL = createObjectURLMock;
     window.URL.revokeObjectURL = revokeObjectURLMock;
     clickMock = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();

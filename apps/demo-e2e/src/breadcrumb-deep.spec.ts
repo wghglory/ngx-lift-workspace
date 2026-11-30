@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {expect, test} from '@playwright/test';
 
 import {expectAccessible} from './support/accessibility';
@@ -27,7 +28,7 @@ test('every ancestor has ordered exact destinations, full context and stationary
   await expect(panel.getByRole('link').last()).toBeInViewport();
   expect((await page.getByTestId('object-list').boundingBox())?.y).toBe(before?.y);
   const rect = await panel.boundingBox();
-  if (!rect) throw new Error('Expected visible panel');
+  assert.ok(rect, 'Expected visible panel');
   expect(rect.x).toBeGreaterThanOrEqual(0);
   expect(rect.y).toBeGreaterThanOrEqual(0);
   expect(rect.y + rect.height).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
@@ -126,10 +127,9 @@ test('truncation-only singleton details and multiple instances keep independent 
   await expect(singletonTrigger).toBeVisible();
   const deep = page.getByTestId('deep-trail');
   const deepTrigger = deep.getByRole('button', {name: 'Show path details and ancestors'});
-  await expect(singletonTrigger).not.toHaveAttribute(
-    'aria-controls',
-    (await deepTrigger.getAttribute('aria-controls'))!,
-  );
+  const deepPanelId = await deepTrigger.getAttribute('aria-controls');
+  assert.ok(deepPanelId);
+  await expect(singletonTrigger).not.toHaveAttribute('aria-controls', deepPanelId);
   await deepTrigger.click();
   await expect(deep.getByRole('region')).toBeVisible();
   await singletonTrigger.click();

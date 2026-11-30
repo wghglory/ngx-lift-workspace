@@ -47,6 +47,7 @@ describe('RangePipe', () => {
   });
 
   it.each([undefined, null, 5, '5', {end: 5}])('should return an empty array for non-array input %p', (value) => {
+    // @ts-expect-error Exercise the runtime fallback for an untyped template input.
     expect(pipe.transform(value)).toEqual([]);
   });
 });

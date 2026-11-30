@@ -271,7 +271,7 @@ test('forward Tab traverses filtered results and empty recovery before leaving n
   browserName,
 }) => {
   const host = page.getByTestId('search-trail');
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const tab = {chromium: 'Tab', firefox: 'Tab', webkit: 'Alt+Tab'}[browserName];
   const trigger = host.locator('.overflow > button');
   await trigger.click();
   const panel = host.getByRole('region');

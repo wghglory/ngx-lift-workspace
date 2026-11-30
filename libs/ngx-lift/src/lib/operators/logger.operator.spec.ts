@@ -2,7 +2,13 @@ import {lastValueFrom, of, toArray} from 'rxjs';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 describe('logger', () => {
-  const calls: Record<string, unknown[][]> = {count: [], debug: [], dir: [], log: [], table: []};
+  const calls: Record<NonNullable<Parameters<typeof import('./logger.operator').logger>[0]>, unknown[][]> = {
+    count: [],
+    debug: [],
+    dir: [],
+    log: [],
+    table: [],
+  };
 
   beforeEach(() => {
     vi.resetModules();

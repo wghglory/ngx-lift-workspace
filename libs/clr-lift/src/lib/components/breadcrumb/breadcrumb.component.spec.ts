@@ -155,7 +155,7 @@ describe('Breadcrumb public host', () => {
     ).toEqual(['exact/0 · Level 1', 'exact/27 · Level 28', 'exact/28 · Level 29', 'exact/29 · Level 30']);
     expect(element.querySelectorAll('.panel-list li')).toHaveLength(30);
     expect(element.querySelector('.panel-list a')?.getAttribute('href')).toBe('/go?key=0%2F%25');
-    for (const button of element.querySelectorAll('button')) expect(button.type).toBe('button');
+    for (const button of Array.from(element.querySelectorAll('button'))) expect(button.type).toBe('button');
     fixture.componentRef.setInput('maxVisible', 2);
     fixture.detectChanges();
     expect(row?.querySelectorAll(':scope > li:not(.overflow)')).toHaveLength(2);

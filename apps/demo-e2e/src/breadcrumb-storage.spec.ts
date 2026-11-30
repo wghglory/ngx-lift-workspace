@@ -46,9 +46,10 @@ for (const key of ['same/same/object', '/a//%2F/雪/../object', 'marker/']) {
     await expect(browser.locator('[aria-current]')).toHaveText(key.endsWith('/') ? '(empty segment)' : 'object');
     const currentPrefix = browser.getByTestId('storage-trail').getByRole('link').last();
     const context = key.slice(0, key.lastIndexOf('/') + 1);
-    const href = await currentPrefix.getAttribute('href');
-    expect(new URL(href!, 'http://localhost').searchParams.get('storeKey')).toBe(context);
-    expect(new URL(href!, 'http://localhost').searchParams.get('storeKind')).toBe('prefix');
+    const href = await currentPrefix.evaluate((link: HTMLAnchorElement) => link.href);
+    const linkUrl = new URL(href);
+    expect(linkUrl.searchParams.get('storeKey')).toBe(context);
+    expect(linkUrl.searchParams.get('storeKind')).toBe('prefix');
     await page.evaluate(() => {
       document.body.dataset['sameDocument'] = 'yes';
     });
