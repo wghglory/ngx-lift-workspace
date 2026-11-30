@@ -59,7 +59,7 @@ export class UniqueValidator {
         formArray instanceof FormArray ? formArray.controls : Object.values(formArray.controls);
       const targetControls = children.map(keySelector);
       const valueControlMap = new Map<T, AbstractControl<T>>();
-      const invalidControls: AbstractControl<T>[] = [];
+      const invalidControls = new Set<AbstractControl<T>>();
 
       for (const control of targetControls) {
         const value = control.value;
@@ -71,11 +71,8 @@ export class UniqueValidator {
         const controlInMap = valueControlMap.get(value);
 
         if (controlInMap) {
-          if (!invalidControls.includes(controlInMap)) {
-            invalidControls.push(controlInMap);
-          }
-
-          invalidControls.push(control);
+          invalidControls.add(controlInMap);
+          invalidControls.add(control);
         } else {
           valueControlMap.set(value, control);
         }
@@ -87,22 +84,15 @@ export class UniqueValidator {
       for (const control of targetControls) {
         const errors = control.errors;
 
-        if (invalidControls.includes(control)) {
-          // set not unique error for invalid controls
-          control.setErrors(errors === null ? notUniqueError : {...errors, ...notUniqueError});
-        } else {
-          // remove not unique errors for valid controls
-          if (errors === null) {
-            control.setErrors(null);
-          } else {
-            const remainingErrors = {...errors};
-            delete remainingErrors['notUnique'];
-            control.setErrors(Object.keys(remainingErrors).length > 0 ? remainingErrors : null);
-          }
-        }
+        const invalid = invalidControls.has(control);
+        if (control.hasError('notUnique') === invalid) continue;
+        const next = {...errors};
+        if (invalid) next['notUnique'] = true;
+        else delete next['notUnique'];
+        control.setErrors(Object.keys(next).length ? next : null, {emitEvent: false});
       }
 
-      return invalidControls.length > 0 ? notUniqueError : null;
+      return invalidControls.size > 0 ? notUniqueError : null;
     };
   }
 }

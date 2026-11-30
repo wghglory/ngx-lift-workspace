@@ -558,6 +558,25 @@ describe('TimelineWizardComponent', () => {
     expect(component.timelineWizardService.currentStepIndex).toBe(1);
   });
 
+  it('advances only the initiating step after its progress stream succeeds', () => {
+    const action = new Subject<number>();
+    component.currentComponentRef.instance.next$ = action;
+    const finished = vi.spyOn(component.finished, 'emit');
+    const confirmed = vi.spyOn(component.confirmed, 'emit');
+    component.nextStep();
+    action.next(0);
+    action.next(50);
+    expect(component.timelineWizardService.currentStepIndex).toBe(0);
+    action.error(new Error('Failed after progress'));
+    expect(component.timelineWizardService.currentStep.state).toBe(ClrTimelineStepState.ERROR);
+
+    component.currentComponentRef.instance.next$ = of(0, 50, 100);
+    component.nextStep();
+    expect(component.timelineWizardService.currentStepIndex).toBe(1);
+    expect(finished).not.toHaveBeenCalled();
+    expect(confirmed).not.toHaveBeenCalled();
+  });
+
   it('keeps a hidden live form bound to its original step', async () => {
     fixture.componentRef.setInput('live', true);
     await flushEffects();

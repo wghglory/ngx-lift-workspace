@@ -84,7 +84,7 @@ export abstract class TimelineBaseComponent<StepData = unknown> {
   form: FormGroup<any> | null = null;
 
   // When clicking the NEXT button, this observable will be emitted. Default emits a synchronous observable doing nothing.
-  // Override next$ if you'd like to do something like sending an API request.
+  // Emit true to accept immediately, or complete after emitting a result. Progress alone does not advance the wizard.
   next$: Observable<true | unknown> = of(true);
 
   // By default, if a step form is invalid. stepInvalid is true. Override it if any step needs extra checks.

@@ -57,6 +57,15 @@ describe('intersectionValidator', () => {
     expect(formGroup.errors).toBeNull();
   });
 
+  it('clears a surviving field when its conflicting peer is removed', () => {
+    const first = formGroup.get('field1');
+    formGroup.patchValue({field1: ['shared'], field2: ['shared']});
+    expect(first?.hasError('intersection')).toBe(true);
+    formGroup.removeControl('field2');
+    expect(first?.errors).toBeNull();
+    expect(formGroup.valid).toBe(true);
+  });
+
   it('should return null when one of the controls is not an array', () => {
     formGroup = new FormGroup(
       {

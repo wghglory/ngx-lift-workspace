@@ -527,7 +527,8 @@ export class DatagridSelectionComponent<T = unknown> implements ControlValueAcce
     const allowed = (grid.selection.current ?? [])
       .filter((item) => this.keys.includes(this.key(item)) || this.eligible(item))
       .map((item) => this.key(item));
-    if (grid.selectionType === SelectionType.Single && selected.length > 0 && allowed.length === 0) {
+    // A native single-row edit selects a radio. Only the field's Clear action removes the saved key.
+    if (grid.selectionType === SelectionType.Single && allowed.length === 0) {
       this.renderSelection();
       return;
     }

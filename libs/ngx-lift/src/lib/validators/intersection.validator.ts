@@ -31,39 +31,21 @@ export function intersectionValidator<T = string>(controlName1: string, controlN
     const control1 = formGroup.get(controlName1);
     const control2 = formGroup.get(controlName2);
 
-    if (!control1 || !control2) {
-      return null; // If either control is undefined or null
-    }
-
-    const value1 = control1.value;
-    const value2 = control2.value;
-
-    // Assuming both values are arrays
-    if (!Array.isArray(value1) || !Array.isArray(value2)) {
-      updateIntersectionError(control1, false);
-      updateIntersectionError(control2, false);
-      return null;
-    }
-
-    const intersection = value1.filter((value: T) => value2.includes(value));
-
-    if (intersection.length > 0) {
-      updateIntersectionError(control1, true);
-      updateIntersectionError(control2, true);
-      return {intersection: true};
-    } else {
-      updateIntersectionError(control1, false);
-      updateIntersectionError(control2, false);
-      return null;
-    }
+    const first = control1?.value;
+    const second = control2?.value;
+    const invalid = Array.isArray(first) && Array.isArray(second) && first.some((value: T) => second.includes(value));
+    updateIntersectionError(control1, invalid);
+    updateIntersectionError(control2, invalid);
+    return invalid ? {intersection: true} : null;
   };
 }
 
-function updateIntersectionError(control: AbstractControl, invalid: boolean): void {
+function updateIntersectionError(control: AbstractControl | null, invalid: boolean): void {
+  if (!control || control.hasError('intersection') === invalid) return;
   const errors = {...control.errors};
   delete errors['intersection'];
   if (invalid) {
     errors['intersection'] = true;
   }
-  control.setErrors(Object.keys(errors).length > 0 ? errors : null);
+  control.setErrors(Object.keys(errors).length > 0 ? errors : null, {emitEvent: false});
 }

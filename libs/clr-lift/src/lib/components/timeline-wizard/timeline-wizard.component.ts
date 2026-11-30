@@ -18,7 +18,17 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ClarityModule, ClrTimelineStepState} from '@clr/angular';
 import {createAsyncState, isEqual} from 'ngx-lift';
-import {debounceTime, distinctUntilChanged, shareReplay, Subject, Subscription, switchMap, tap} from 'rxjs';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  last,
+  shareReplay,
+  Subject,
+  Subscription,
+  switchMap,
+  takeWhile,
+  tap,
+} from 'rxjs';
 
 import {TranslatePipe} from '../../pipes/translate.pipe';
 import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
@@ -93,15 +103,21 @@ export class TimelineWizardComponent implements AfterViewInit {
       }
       // Fly into the component and switch to next$ stream (e.g. API call when clicking next button)
       return currentRef.instance.next$.pipe(
+        // A true emission explicitly accepts the step, including from a long-lived success notifier.
+        takeWhile((result) => result !== true, true),
+        last(),
         createAsyncState({
           next: () => {
+            if (this.currentComponentRef !== currentRef) return;
             if (this.timelineWizardService.isLastStep) {
               this.finish();
             } else {
               this.moveToNextStep();
             }
           },
-          error: (err) => this.setStepAsError(err),
+          error: (err) => {
+            if (this.currentComponentRef === currentRef) this.setStepAsError(err);
+          },
         }),
       );
     }),

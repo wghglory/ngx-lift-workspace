@@ -121,11 +121,10 @@ export class FileReaderComponent implements ControlValueAccessor, Validator {
    */
   fileChange = output<string>();
 
-  /**
-   * Linked signal that reflects the disabled state.
-   * Automatically updates when the `disabled` input changes.
-   */
-  isDisabled = linkedSignal(() => this.disabled());
+  private readonly formDisabled = signal(false);
+
+  /** Disabled when either the component input or the owning form disables the reader. */
+  isDisabled = linkedSignal(() => this.disabled() || this.formDisabled());
 
   formControl = computed(() => {
     const control = this.injector.get(NgControl, null)?.control;
@@ -338,7 +337,7 @@ export class FileReaderComponent implements ControlValueAccessor, Validator {
   }
 
   setDisabledState(isDisabled: boolean) {
-    this.isDisabled.set(isDisabled);
+    this.formDisabled.set(isDisabled);
     if (isDisabled) this.cancelPendingRead();
   }
 

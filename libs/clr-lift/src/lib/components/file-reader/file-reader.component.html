@@ -13,7 +13,7 @@
 </button>
 <span>{{ selectedFile()?.name }}</span>
 
-@if (selectedFile() || formControl()?.value) {
+@if (selectedFile() || rawContent() || encodedContent()) {
   <button
     type="button"
     class="btn btn-sm btn-icon btn-link btn-close"

@@ -673,9 +673,10 @@ describe('FileReaderComponent', () => {
 
 @Component({
   imports: [FileReaderComponent, ReactiveFormsModule],
-  template: '<cll-file-reader [formControl]="form" [maxSize]="maxSize()" />',
+  template: '<cll-file-reader [formControl]="form" [maxSize]="maxSize()" [disabled]="disabled()" />',
 })
 class FileReaderFormHost {
+  disabled = signal(false);
   form = new FormControl('initial value');
   maxSize = signal(2);
 }
@@ -698,6 +699,34 @@ describe('FileReaderComponent real form integration', () => {
     expect(host.form.untouched).toBe(true);
     expect(host.form.pristine).toBe(true);
     subscription.unsubscribe();
+  });
+
+  it('keeps both disabled owners and reflects programmatic values in the remove action', () => {
+    TestBed.configureTestingModule({
+      imports: [FileReaderFormHost],
+      providers: [{provide: ClrLiftI18nService, useClass: MockClrLiftI18nService}],
+    });
+    const fixture = TestBed.createComponent(FileReaderFormHost);
+    const host = fixture.componentInstance;
+    host.form.setValue('');
+    host.disabled.set(true);
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+    expect(input.disabled).toBe(true);
+    host.form.disable();
+    host.disabled.set(false);
+    fixture.detectChanges();
+    expect(input.disabled).toBe(true);
+    host.form.enable();
+    fixture.detectChanges();
+    expect(input.disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('.btn-close')).toBeNull();
+    host.form.setValue('saved content');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.btn-close')).not.toBeNull();
+    host.form.reset();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.btn-close')).toBeNull();
   });
 
   it('cancels a pending native read when the owning FormControl is disabled', () => {
