@@ -209,7 +209,7 @@ describe('mutateResource', () => {
     expect(await second).toBe(20);
     expect(resource.value()).toBe(20);
     expect(resource.isLoading()).toBe(true);
-    expect(resource.status()).toBe('loading');
+    expect(resource.status()).toBe('resolved');
     firstSource.next(10);
     expect(await first).toBe(10);
     expect(resource.value()).toBe(20);
@@ -237,6 +237,8 @@ describe('mutateResource', () => {
       } else {
         secondSource.error(failure);
         await rejected;
+        expect(resource.status()).toBe('error');
+        expect(resource.isLoading()).toBe(true);
         firstSource.next(10);
         expect(await first).toBe(10);
       }

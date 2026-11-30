@@ -109,6 +109,8 @@ export class QueryClient {
   /** Read cached fresh data or join/start a shared request; refresh bypasses completed data. */
   fetchQuery<T>(definition: QueryDefinition<T>, options: QueryFetchOptions = {}): Promise<T> {
     const entry = this.ensureEntry(definition);
+    // Updating a shared definition can synchronously notify an observer that removes this entry.
+    if (!this.isAttached(entry)) return Promise.reject(new DOMException('The query was removed.', 'AbortError'));
     if (!entry.observers.size) {
       entry.inactiveSince = this.now();
       this.clearTimer(entry, 'gcTimer');
@@ -131,7 +133,7 @@ export class QueryClient {
   ): QueryObserverHandle {
     this.validateObserverOptions(options);
     const entry = this.ensureEntry(definition);
-    let attached = true;
+    let attached = this.isAttached(entry);
     const unsubscribe = (() => {
       if (!attached) {
         return;
@@ -184,6 +186,7 @@ export class QueryClient {
       }
     };
     const observer: QueryObserver<T> = {listener, options, handle: unsubscribe};
+    if (!attached) return unsubscribe;
     entry.observers.add(observer);
     entry.inactiveSince = null;
     this.clearTimer(entry, 'gcTimer');
@@ -376,8 +379,9 @@ export class QueryClient {
       this.tagMembership(tag);
     }
     let entry = this.entries.get(serializedKey) as QueryEntry<T> | undefined;
+    let publishStaleness = false;
     if (entry) {
-      const previouslyStale = this.isStale(entry);
+      const hadFreshObservers = entry.staleTimer !== undefined || !this.isStale(entry);
       // Meet every reader's freshness/retention needs; shared transport is cancelled only when all opt in.
       entry.staleTime = Math.min(entry.staleTime, staleTime);
       entry.gcTime = Math.max(entry.gcTime, gcTime);
@@ -385,8 +389,8 @@ export class QueryClient {
       entry.loader = definition.loader;
       entry.readPolicy = readPolicy;
       entry.lastAccess = ++this.accessSequence;
+      publishStaleness = hadFreshObservers && this.isStale(entry);
       this.scheduleStaleness(entry);
-      if (previouslyStale !== this.isStale(entry)) this.publish(entry);
     } else {
       entry = {
         serializedKey,
@@ -421,6 +425,7 @@ export class QueryClient {
     for (const tag of definition.tags ?? []) {
       this.registerTag(entry, tag);
     }
+    if (publishStaleness) this.publish(entry);
     return entry;
   }
 

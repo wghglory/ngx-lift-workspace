@@ -189,6 +189,35 @@ describe('QueryClient', () => {
     handle();
   });
 
+  it.each(['remove', 'destroy'])('rejects a fetch detached by a freshness observer (%s)', async (action) => {
+    const client = createClient();
+    const definition = {key: ['fresh'], loader: async () => 1, staleTime: Infinity};
+    await client.fetchQuery(definition);
+    client.observeQuery(definition, (snapshot) => {
+      if (snapshot.status === 'resolved' && snapshot.isStale) {
+        if (action === 'destroy') client.destroy();
+        else client.removeQueries();
+      }
+    });
+    const loader = vi.fn(async () => 2);
+    await expect(client.fetchQuery({...definition, loader, staleTime: 0})).rejects.toMatchObject({name: 'AbortError'});
+    expect(loader).not.toHaveBeenCalled();
+    expect(client.getSnapshot(definition.key)).toBeUndefined();
+  });
+
+  it('notifies an observer when its definition updates after expiry but before its timer runs', async () => {
+    let now = 0;
+    const client = createClient({now: () => now});
+    const definition = {key: ['expiry'], loader: async () => 1, staleTime: 20};
+    await client.fetchQuery(definition);
+    const listener = vi.fn();
+    const handle = client.observeQuery(definition, listener);
+    expect(listener.mock.lastCall?.[0].isStale).toBe(false);
+    now = 25;
+    handle.updateDefinition(definition);
+    expect(listener.mock.lastCall?.[0].isStale).toBe(true);
+  });
+
   it('starts transport synchronously while allowing a reentrant caller to join pending work', async () => {
     const client = createClient();
     const pending = deferred<string>();

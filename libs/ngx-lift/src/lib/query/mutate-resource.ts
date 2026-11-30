@@ -44,6 +44,7 @@ export interface MutateResourceRef<TArgs, TResult, E = Error> {
    * a control-flow signal for submit handlers.
    */
   readonly invalidationError?: Signal<unknown | null>;
+  /** Status of the latest accepted invocation, even when an earlier parallel write is still running. */
   readonly status: Signal<'idle' | 'loading' | 'resolved' | 'error'>;
   /** True while any accepted invocation is outstanding, including queued `concat` work. */
   readonly isLoading: Signal<boolean>;
@@ -124,6 +125,7 @@ export function mutateResource<TArgs, TResult, E = Error>(
   const invalidationError = signal<unknown | null>(null);
   const settledStatus = signal<'idle' | 'resolved' | 'error'>('idle');
   const outstanding = signal(0);
+  const latestPending = signal(false);
   const queued = new Map<number, {start: () => void; reject: (failure: Error) => void}>();
   const startQueued = (invocation: number) => {
     const entry = queued.get(invocation);
@@ -140,6 +142,7 @@ export function mutateResource<TArgs, TResult, E = Error>(
     queued.clear();
     pending = undefined;
     outstanding.set(0);
+    latestPending.set(false);
   });
 
   const execute = async (args: TArgs, invocation: number): Promise<TResult> => {
@@ -181,7 +184,7 @@ export function mutateResource<TArgs, TResult, E = Error>(
     value: value.asReadonly(),
     error: error.asReadonly(),
     invalidationError: invalidationError.asReadonly(),
-    status: computed(() => (outstanding() > 0 ? 'loading' : settledStatus())),
+    status: computed(() => (latestPending() ? 'loading' : settledStatus())),
     isLoading: computed(() => outstanding() > 0),
     mutate: (args, callOptions) => {
       if (destroyed) {
@@ -193,6 +196,7 @@ export function mutateResource<TArgs, TResult, E = Error>(
         return observeOutcome(pending, args, callOptions);
       }
       outstanding.update((count) => count + 1);
+      latestPending.set(true);
       error.set(null);
       invalidationError.set(null);
       const preceding = pending;
@@ -205,7 +209,10 @@ export function mutateResource<TArgs, TResult, E = Error>(
       if (!callbacks) throw new Error('Mutation request callbacks were not initialized');
       const {resolve, reject} = callbacks;
       const finish = () => {
-        if (!destroyed) outstanding.update((count) => count - 1);
+        if (!destroyed) {
+          outstanding.update((count) => count - 1);
+          if (invocation === latestInvocation) latestPending.set(false);
+        }
         if (pending === request) pending = undefined;
       };
       const start = () => {
