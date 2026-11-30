@@ -57,6 +57,21 @@ test('native single radios, Clear, ngModel required validation and reset', async
   await expect(model.locator('.field-feedback.error')).toHaveCount(0);
 });
 
+test('a row action on a nonselectable page keeps an off-page single selection', async ({page}) => {
+  const single = page.getByTestId('selection-single');
+  await single.getByRole('radio', {name: 'Select Organization 2', exact: true}).check();
+  await expect(single.getByTestId('single-selection-value')).toHaveText('org-2');
+  await single.getByRole('button', {name: 'Next Page', exact: true}).click();
+  const details = single.getByRole('button', {name: 'Details Organization 3', exact: true});
+  await expect(details).toBeVisible();
+  await expect(single.getByRole('radio', {name: 'Select Organization 3', exact: true})).toBeDisabled();
+  await details.click();
+  await expect(single.getByTestId('single-details-count')).toHaveText('1');
+  await expect(single.getByTestId('single-selection-value')).toHaveText('org-2');
+  await single.getByRole('button', {name: 'Previous Page', exact: true}).click();
+  await expect(single.getByRole('radio', {name: 'Select Organization 2', exact: true})).toBeChecked();
+});
+
 test('picker keeps edits buffered across its grid, filter popup and signpost until composite departure', async ({
   page,
 }) => {

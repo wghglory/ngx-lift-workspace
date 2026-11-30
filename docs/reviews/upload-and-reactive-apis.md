@@ -36,6 +36,13 @@ package publication remain separate gates. Keep this index at its original path 
 - **Upload component state:** the exposed `disabledState` member is now a read-only `Signal<boolean>`, combining the
   disabled input and CVA state. Consumers writing `disabledState.set()` must use the disabled input or form control API.
   Component input/output names and the chosen-file value contract remain unchanged.
+- **PR #270 contract decision (recorded 2026-11-30, maintainer approval pending):** the panel keeps only live rows in
+  `UploadPanelManager.transferItems()` and exposes cleared-success bytes through `transferTotals()`. This changes the
+  clearing contract stated in the information-hierarchy spec, where cleared successes were retained in transfer items
+  for the duration of a batch. It is recorded here as an open contract decision, not as an approved compatibility
+  exception: issue #260 identifies upload correctness as PR #259's scope, and no 21.x exception has been approved for
+  this change. Consumers that display completed names after clearing must copy metadata in their completion handler.
+  maintainers should review and approve or reject this decision before release; this note alone does not authorize it.
 
 These are not all strictly non-breaking fixes. The two public type corrections and any direct dependence on changed
 validator/state identities require migration review before release. The prior 21.x SemVer exception in

@@ -1,4 +1,4 @@
-<cll-datagrid-selection [formControl]="organizationId">
+<cll-datagrid-selection [formControl]="organizationId" [itemAvailability]="availability">
   <label class="clr-control-label">{{ 'organizationExample.organization' | translate }}</label>
   @if (organizationsQuery.error()) {
     <cll-alert>
@@ -23,6 +23,19 @@
       [clrDgRowSelectionLabel]="'organizationExample.selectRow' | translate: item.name"
     >
       <clr-dg-cell>{{ item.name }}</clr-dg-cell>
+      <clr-dg-cell>
+        <button
+          type="button"
+          class="btn btn-sm btn-link"
+          [attr.aria-label]="('common.details' | translate) + ' ' + item.name"
+          (click)="openDetails()"
+        >
+          {{ 'common.details' | translate }}
+        </button>
+      </clr-dg-cell>
     </clr-dg-row>
+    <clr-dg-footer><clr-dg-pagination [clrDgPageSize]="2" /></clr-dg-footer>
   </clr-datagrid>
+  <pre data-testid="single-selection-value">{{ organizationId.value }}</pre>
+  <span data-testid="single-details-count">{{ detailsCount() }}</span>
 </cll-datagrid-selection>

@@ -28,6 +28,15 @@ recorded for the affected releases.
   public `resolveValidators()` helper preserves snapshot return values and selected validator identities.
 - Historical section and finding links to the combined upload/reactive review continue to reach links to their split
   reports.
+- `mutateResource.status` remains an aggregate indicator: it reports `loading` while any accepted invocation is
+  outstanding, consistent with `isLoading()`. `value()` and `error()` continue to reflect only the latest accepted
+  invocation.
+- `QueryClient.fetchQuery()` rejects with an `AbortError` when `ensureEntry()` synchronously removes the entry, and
+  `observeQuery()` returns a no-op handle for that entry. Callers that handle fetch errors should treat this rejection
+  as a cancelled observation.
+- Development-tool override ranges for `@hono/node-server` and `qs` are consolidated and the lockfile refreshed. This is
+  a lockfile refresh only; issue #260 stays open until the parent-chain, exposure and official-registry evidence
+  required by that issue is recorded. The 21.7.0 deferral below remains the accepted disposition for that release.
 
 ### Breaking compatibility notes
 
@@ -52,6 +61,10 @@ compatibility exception is approved by these notes; follow the [version policy](
 - `UploadComponent.disabledState` changes from a writable signal to a read-only derived signal. Consumers writing
   `disabledState.set()` must use the component's `disabled` input or the Angular form control's enable/disable API.
   Existing component input/output names and the chosen-file value contract remain supported.
+- `FileReaderComponent.isDisabled` remains a writable `linkedSignal`, but it is now derived from the component's
+  `disabled` input **and** the owning control's CVA disabled state. A programmatic `isDisabled.set()` no longer survives
+  the next input or form-state change; use the `disabled` input or the form control's enable/disable API for persistent
+  changes. The chosen-file value contract is unchanged.
 
 See the [review index](docs/reviews/upload-and-reactive-apis.md) for the historical findings, fix disposition, and
 validation boundaries.

@@ -234,6 +234,8 @@ void [valid, client, spinner, tooltip, format, form, translations, emptiness, em
     ),
   );
 
+  // The fresh consumer's .npmrc above pins the official registry. It applies to nested workspace packages too,
+  // so the minimum-peer install below uses that registry rather than the host mirror.
   const minimumConsumer = join(freshConsumer, 'minimum-peer');
   mkdirSync(minimumConsumer);
   const manifest = JSON.parse(readFileSync(join(freshConsumer, 'package.json'), 'utf8'));
