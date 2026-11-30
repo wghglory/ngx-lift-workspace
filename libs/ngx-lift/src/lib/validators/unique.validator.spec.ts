@@ -1,6 +1,7 @@
 import {TestBed} from '@angular/core/testing';
 import {AbstractControl, FormBuilder, FormControl, FormGroup} from '@angular/forms';
 
+import {revalidateOnChange} from '../signals/form-bindings';
 import {controlStatus} from '../signals/form-signals';
 import {UniqueValidator} from './unique.validator';
 
@@ -41,6 +42,32 @@ describe('UniqueValidator', () => {
       expect(new Set(observed)).toEqual(new Set([value]));
       expect(status()).toBe(expectedStatus);
     }
+  });
+
+  it('publishes the sibling status before outer valueChanges listeners run', () => {
+    const fields = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const outer = new FormGroup({fields});
+    const status = TestBed.runInInjectionContext(() => controlStatus(fields.controls.a));
+    const observed: string[] = [];
+    outer.valueChanges.subscribe(() => observed.push(status()));
+
+    fields.controls.b.setValue('a');
+    fields.controls.b.setValue('b');
+
+    expect(observed).toEqual(['INVALID', 'VALID']);
+  });
+
+  it('retains pending sibling notifications through equivalent nested revalidation', () => {
+    const fields = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const outer = new FormGroup({fields});
+    TestBed.runInInjectionContext(() => revalidateOnChange(fields, outer));
+    const first = TestBed.runInInjectionContext(() => controlStatus(fields.controls.a));
+    const second = TestBed.runInInjectionContext(() => controlStatus(fields.controls.b));
+
+    fields.controls.b.setValue('a');
+    expect([first(), second()]).toEqual(['INVALID', 'INVALID']);
+    fields.controls.b.setValue('b');
+    expect([first(), second()]).toEqual(['VALID', 'VALID']);
   });
 
   it('delivers a nested onlySelf update to the affected sibling', async () => {

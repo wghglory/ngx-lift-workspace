@@ -1,6 +1,6 @@
 import {AbstractControl, FormArray, FormGroup, ValidationErrors, ValidatorFn} from '@angular/forms';
 
-import {notifyChildErrorChanges, setChildError} from './child-errors';
+import {updateChildErrors} from './child-errors';
 
 /**
  * Validator for checking uniqueness across multiple fields in a FormArray or FormGroup.
@@ -80,10 +80,7 @@ export class UniqueValidator {
         }
       }
 
-      const changed = targetControls.filter((control) =>
-        setChildError(control, 'notUnique', invalidControls.has(control)),
-      );
-      notifyChildErrorChanges(formArray, changed);
+      updateChildErrors(formArray, targetControls, 'notUnique', (control) => invalidControls.has(control));
       return invalidControls.size ? {notUnique: true} : null;
     };
   }
