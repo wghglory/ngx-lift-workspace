@@ -27,7 +27,7 @@
     "@angular/forms": ">=21",
     "rxjs": ">=7.8.0",
     "@clr/angular": ">=18",
-    "ngx-lift": ">=21"
+    "ngx-lift": ">=21.7.0"
   },
   "publishConfig": {
     "access": "public"

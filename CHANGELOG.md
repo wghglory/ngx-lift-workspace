@@ -8,6 +8,14 @@ recorded for the affected releases.
 
 ## [Unreleased]
 
+- `clr-lift` requires `ngx-lift >=21.7.0` for the upload exports used by its main entry point. Install that peer before
+  upgrading `clr-lift`.
+- Timeline wizard step actions advance once on explicit `true` or successful completion after a result. Progress
+  followed by an error stays on the initiating step. Open-ended result streams can use `take(1)` to accept their first
+  result.
+- Clearing an upload releases the panel's references to its file. `UploadPanelManager.transferItems()` contains live
+  non-cancelled rows. `transferTotals()` includes bytes from cleared successes in the continuing batch.
+
 ### Fixed
 
 - `resourceAsync` replacement `execute()` and `reload()` clear superseded dependency suppression after outgoing teardown
