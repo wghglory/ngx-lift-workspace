@@ -1,5 +1,6 @@
+import {HttpErrorResponse} from '@angular/common/http';
 import {TestBed} from '@angular/core/testing';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, assert, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {type UploadAdapter, type UploadChunkRequest, UploadQueueService} from './index';
 
@@ -32,10 +33,10 @@ describe('UploadQueueService dev-only debug export', () => {
   it('exposes a live queue + runtime snapshot on window.__uploadQueue', () => {
     const queue = TestBed.inject(UploadQueueService);
     const api = window.__uploadQueue;
-    expect(api).toBeDefined();
+    assert.isDefined(api);
 
     queue.enqueue([uploadFile('bundle.zip', 5)], options(stubDebugAdapter()));
-    const snapshot = api!.snapshot();
+    const snapshot = api.snapshot();
     expect(snapshot.items).toMatchObject([{name: 'bundle.zip', status: 'queued', size: 5}]);
     expect(snapshot.runtimes[0]).toMatchObject({
       phase: 'initiate',
@@ -43,7 +44,7 @@ describe('UploadQueueService dev-only debug export', () => {
       totalChunks: 3,
       options: {chunkSize: 2, concurrency: 1},
     });
-    expect(api!.aggregate().total).toBe(1);
+    expect(api.aggregate().total).toBe(1);
   });
 
   it('removes the global handle when its owning queue is destroyed', () => {
@@ -77,6 +78,20 @@ describe('UploadQueueService', () => {
   afterEach(() => {
     vi.useRealTimers();
     TestBed.resetTestingModule();
+  });
+
+  it('preserves the diagnostic message when an Angular HTTP request fails', async () => {
+    const failure = new HttpErrorResponse({status: 500, statusText: 'Server Error', url: '/upload'});
+    const [item] = queue.enqueue(
+      [uploadFile('failed.zip', 6)],
+      options({
+        ...stubDebugAdapter(),
+        uploadChunk: async () => {
+          throw failure;
+        },
+      }),
+    );
+    await expect(queue.completion(item.id)).rejects.toMatchObject({phase: 'chunk', message: failure.message});
   });
 
   it.each([undefined, null, false, 0, '', Number.NaN])(
@@ -151,7 +166,7 @@ describe('UploadQueueService', () => {
   it('uses the documented poll interval default when the option is not finite', async () => {
     queue.enqueue([uploadFile('poll.zip', 2)], options(stubDebugAdapter(), {pollIntervalMs: Number.NaN}));
     await flush();
-    expect(window.__uploadQueue!.snapshot().runtimes[0].options.pollIntervalMs).toBe(10_000);
+    expect(window.__uploadQueue?.snapshot().runtimes[0].options.pollIntervalMs).toBe(10_000);
   });
 
   it('rejects existing completion immediately while remote cancellation is pending', async () => {
@@ -250,6 +265,22 @@ describe('UploadQueueService', () => {
       expect(queue.items()[0]?.status).toBe(action === 'cancel' ? 'cancelled' : undefined);
     },
   );
+
+  it('rejects new work and refuses to retry settled failures after injector destruction', async () => {
+    const adapter = {
+      ...stubDebugAdapter(),
+      initiate: vi.fn(async () => {
+        throw new Error('failed');
+      }),
+    };
+    const file = uploadFile('failed.zip', 1);
+    const [item] = queue.enqueue([file], options(adapter));
+    await expect(queue.completion(item.id)).rejects.toBeDefined();
+    TestBed.resetTestingModule();
+    expect(() => queue.enqueue([file], options(adapter))).toThrow('destroyed');
+    expect(queue.retry(item.id)).toBeUndefined();
+    expect(adapter.initiate).toHaveBeenCalledTimes(1);
+  });
 
   it('settles active and waiting uploads when the injector is destroyed', async () => {
     const initiate = vi.fn(async () => ({uploadId: 'destroyed-session'}));
@@ -390,7 +421,7 @@ describe('UploadQueueService', () => {
     queue.cancel(item.id);
     await expect(completion).rejects.toMatchObject({name: 'AbortError'});
 
-    expect(seenSignal!.aborted).toBe(true);
+    expect(seenSignal?.aborted).toBe(true);
     expect(cancel).toHaveBeenCalledWith('u1');
     expect(queue.items()[0].status).toBe('cancelled');
     chunk.resolve();
@@ -565,7 +596,9 @@ describe('UploadQueueService', () => {
     let completion = queue.completion(item.id);
     if (!autoRetry) {
       await expect(completion).rejects.toMatchObject({phase: 'chunk'});
-      completion = queue.retry(item.id)!;
+      const retried = queue.retry(item.id);
+      assert.isDefined(retried);
+      completion = retried;
     }
     await flush();
 
@@ -671,7 +704,11 @@ describe('UploadQueueService', () => {
       {status: 'processing' as const, progress: 40},
       {status: 'success' as const, progress: 100},
     ];
-    const getStatus = vi.fn(async () => statuses.shift()!);
+    const getStatus = vi.fn(async () => {
+      const next = statuses.shift();
+      assert.isDefined(next);
+      return next;
+    });
     const adapter: UploadAdapter = {
       initiate: async () => ({uploadId: 'u1'}),
       uploadChunk: async () => undefined,
@@ -742,7 +779,11 @@ describe('UploadQueueService', () => {
       {status: 'processing', progress: 50},
       {status: 'success', progress: 100},
     ];
-    const getStatus = vi.fn(async () => statuses.shift()!);
+    const getStatus = vi.fn(async () => {
+      const next = statuses.shift();
+      assert.isDefined(next);
+      return next;
+    });
     const adapter: UploadAdapter = {
       initiate: async () => ({uploadId: 'u1'}),
       uploadChunk: async () => undefined,
@@ -855,7 +896,8 @@ describe('UploadQueueService', () => {
     await rejection;
     await flush();
 
-    const settled = queue.items().find((candidate) => candidate.id === item.id)!;
+    const settled = queue.items().find((candidate) => candidate.id === item.id);
+    assert.isDefined(settled);
     expect(settled.status).toBe('cancelled');
     expect(settled.error?.phase).toBe('cancel');
     chunk.resolve();
@@ -899,7 +941,11 @@ describe('UploadQueueService', () => {
     const [item] = queue.enqueue([uploadFile('bundle.zip', 6)], options(adapter, {chunkSize: 2, concurrency: 3}));
     const completion = queue.completion(item.id);
     await flush();
-    for (const number of [3, 1, 2]) gates.get(number)!.resolve();
+    for (const number of [3, 1, 2]) {
+      const gate = gates.get(number);
+      assert.isDefined(gate);
+      gate.resolve();
+    }
     await flush();
 
     expect((await completion).status).toBe('success');
@@ -1006,6 +1052,7 @@ describe('UploadQueueService', () => {
                 );
               }),
             combine,
+            cancel: async () => undefined,
           },
           {chunkSize, concurrency: 2, autoRetry: true, maxRetries: 1},
         ),
@@ -1044,6 +1091,7 @@ describe('UploadQueueService', () => {
           }
         },
         combine: async () => undefined,
+        cancel: async () => undefined,
       },
       {chunkSize: 2, concurrency: 1},
     );
@@ -1053,7 +1101,8 @@ describe('UploadQueueService', () => {
     const rejected = expect(queue.completion(item.id)).rejects.toMatchObject({code: 'network'});
     await flush();
     await rejected;
-    const retried = queue.retry(item.id)!;
+    const retried = queue.retry(item.id);
+    assert.isDefined(retried);
     await flush();
     await retried;
     expect(requests).toEqual([

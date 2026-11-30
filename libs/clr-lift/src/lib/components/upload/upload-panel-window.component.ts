@@ -49,7 +49,6 @@ export class UploadPanelWindowComponent {
   readonly summaryExpanded = signal(false);
   readonly embedded = input(false);
   private readonly observedFailures = new Set<string>();
-  private readonly transferItems = this.manager.transferItems;
   private readonly clock = signal(Date.now());
 
   readonly visible = computed(() => this.queue.items().length > 0 && this.ownsPresentation());
@@ -81,8 +80,8 @@ export class UploadPanelWindowComponent {
   );
   readonly statusLabel = computed(() => [this.title(), this.failureLabel()].filter(Boolean).join(', '));
   readonly completedBytes = computed(() => this.successItems().reduce((sum, item) => sum + item.file.size, 0));
-  readonly uploadedTotal = computed(() => this.transferItems().reduce((sum, item) => sum + item.uploadedBytes, 0));
-  readonly totalBytes = computed(() => this.transferItems().reduce((sum, item) => sum + item.file.size, 0));
+  readonly uploadedTotal = computed(() => this.manager.transferTotals().uploaded);
+  readonly totalBytes = computed(() => this.manager.transferTotals().size);
   readonly transferProgress = computed(() =>
     this.totalBytes() ? Math.min(100, Math.floor((100 * this.uploadedTotal()) / this.totalBytes())) : 0,
   );

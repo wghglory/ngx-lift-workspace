@@ -2,7 +2,7 @@ import {ApplicationRef} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {OverlayContainer} from '@angular/cdk/overlay';
 import {type UploadAdapter, UploadQueueService} from 'ngx-lift';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, assert, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
 import {UploadPanelManager} from './upload-panel-manager';
@@ -57,6 +57,12 @@ describe('UploadPanelComponent', () => {
   const overlay = () => TestBed.inject(OverlayContainer).getContainerElement();
   const panel = () => overlay().querySelector('.cll-upload-panel') as HTMLElement;
 
+  function panelElement<T extends Element = HTMLElement>(selector: string, root = panel()): T {
+    const element = root.querySelector<T>(selector);
+    if (!element) throw new Error(`Missing upload panel element: ${selector}`);
+    return element;
+  }
+
   async function flush(microtasks = 64): Promise<void> {
     for (let index = 0; index < microtasks; index += 1) await Promise.resolve();
     TestBed.inject(ApplicationRef).tick();
@@ -88,7 +94,7 @@ describe('UploadPanelComponent', () => {
     expect(panel().querySelector('.cll-upload-panel__bar--indeterminate')).toBeNull();
     queue.minimize();
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__compact-title')!.textContent).toBe('Processing 1 file');
+    expect(panelElement('.cll-upload-panel__compact-title').textContent).toBe('Processing 1 file');
     expect(panel().querySelector('.cll-upload-panel__compact-track')).toBeNull();
     queue.cancel(item.id);
     finish({status: 'success', progress: 100});
@@ -101,7 +107,7 @@ describe('UploadPanelComponent', () => {
     enqueueBlocked();
     await flush();
 
-    const card = panel().querySelector('.cll-upload-panel__card')!;
+    const card = panelElement('.cll-upload-panel__card');
     expect(card).not.toBeNull();
     expect(card.textContent).toContain('bundle.zip');
     expect(card.querySelector('.cll-upload-panel__badge-type')?.textContent).toContain('ZIP');
@@ -112,10 +118,10 @@ describe('UploadPanelComponent', () => {
     enqueueBlocked();
     await flush();
 
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__minimize')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__minimize').click();
     fixture.detectChanges();
     expect(queue.minimized()).toBe(true);
-    const badge = panel().querySelector<HTMLButtonElement>('.cll-upload-panel__badge')!;
+    const badge = panelElement<HTMLButtonElement>('.cll-upload-panel__badge');
     expect(badge).not.toBeNull();
     expect(badge.getAttribute('aria-label')).toBe('Uploading 1 file');
 
@@ -146,7 +152,7 @@ describe('UploadPanelComponent', () => {
     const blocked = enqueueBlocked();
     await flush();
     expect(panel().querySelector('.cll-upload-panel__close')).toBeNull();
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__minimize')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__minimize').click();
     fixture.detectChanges();
     expect(queue.minimized()).toBe(true);
     expect(queue.items()[0].status).toBe('uploading');
@@ -157,7 +163,7 @@ describe('UploadPanelComponent', () => {
     enqueueBlocked();
     enqueueBlocked();
     await flush();
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__cancel-all')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__cancel-all').click();
     fixture.detectChanges();
     expect(panel().querySelector('[role="alertdialog"]')).toBeNull();
     expect(queue.items().every((item) => item.status === 'cancelled')).toBe(true);
@@ -167,7 +173,7 @@ describe('UploadPanelComponent', () => {
     later.release();
     await flush();
     expect(queue.items()).toHaveLength(3);
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__done')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__done').click();
     fixture.detectChanges();
     expect(queue.items()).toEqual([]);
   });
@@ -184,7 +190,7 @@ describe('UploadPanelComponent', () => {
     );
     await flush();
 
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__done')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__done').click();
     fixture.detectChanges();
 
     expect(queue.items()).toEqual([]);
@@ -209,7 +215,7 @@ describe('UploadPanelComponent', () => {
     );
     await flush();
 
-    expect(panel().querySelector('.cll-upload-panel__retry-failed')!.textContent).toContain('(1)');
+    expect(panelElement('.cll-upload-panel__retry-failed').textContent).toContain('(1)');
     expect(panel().querySelector('.cll-upload-panel__clear-completed')).not.toBeNull();
     expect(panel().querySelector('.cll-upload-panel__done')).not.toBeNull();
 
@@ -221,7 +227,7 @@ describe('UploadPanelComponent', () => {
     blocked.release();
     await flush();
 
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__retry-failed')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__retry-failed').click();
     await flush();
 
     expect(queue.items().filter((item) => item.status === 'success')).toHaveLength(4);
@@ -247,14 +253,14 @@ describe('UploadPanelComponent', () => {
     );
     await flush();
 
-    const summary = panel().querySelector('.cll-upload-panel__summary')!;
+    const summary = panelElement('.cll-upload-panel__summary');
     expect(summary.textContent).toContain('Completed (1)');
     expect(panel().textContent).toContain('broken.zip');
     expect(panel().textContent).toContain('The upload cannot continue.');
 
-    summary.querySelector<HTMLButtonElement>('.cll-upload-panel__summary-toggle')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__summary-toggle', summary).click();
     fixture.detectChanges();
-    expect(panel().querySelector('.cll-upload-panel__summary-list')!.textContent).toContain('ok.zip');
+    expect(panelElement('.cll-upload-panel__summary-list').textContent).toContain('ok.zip');
   });
 
   it('announces each terminal transition once per item and status', async () => {
@@ -270,7 +276,7 @@ describe('UploadPanelComponent', () => {
     await flush();
     await flush();
 
-    const live = panel().querySelector('.cll-upload-panel__live')!;
+    const live = panelElement('.cll-upload-panel__live');
     expect(live.textContent).toBe('bundle.zip uploaded.');
   });
 
@@ -286,7 +292,7 @@ describe('UploadPanelComponent', () => {
     queue.enqueue([uploadFile('second.zip')], options(blocked.adapter));
     await flush();
 
-    const live = panel().querySelector('.cll-upload-panel__live')!;
+    const live = panelElement('.cll-upload-panel__live');
     expect(live.textContent).toContain('first.zip uploaded.');
     expect(live.textContent).toContain('Uploading second.zip.');
     await flush();
@@ -307,7 +313,7 @@ describe('UploadPanelComponent', () => {
     );
     await flush();
 
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__retry-failed')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__retry-failed').click();
     await flush();
 
     expect(queue.items()[0]).toMatchObject({status: 'error', attempt: 2});
@@ -335,7 +341,7 @@ describe('UploadPanelComponent', () => {
     );
     await flush();
 
-    const live = panel().querySelector('.cll-upload-panel__live')!;
+    const live = panelElement('.cll-upload-panel__live');
     expect(live.textContent).toBe('Uploading bundle.zip.');
 
     releaseChunk();
@@ -358,7 +364,7 @@ describe('UploadPanelComponent', () => {
     );
     await flush();
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__live')!.textContent).toContain('failed');
+    expect(panelElement('.cll-upload-panel__live').textContent).toContain('failed');
     expect(translate.mock.calls.some(([key]) => key === 'upload.announce.error')).toBe(true);
 
     translate.mockClear();
@@ -375,11 +381,11 @@ describe('UploadPanelComponent', () => {
     enqueueBlocked();
     await flush();
 
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__cancel-all')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__cancel-all').click();
     fixture.detectChanges();
 
     expect(queue.items().every((item) => item.status === 'cancelled')).toBe(true);
-    expect(panel().querySelector('.cll-upload-panel__live')!.textContent).toBe('2 uploads cancelled.');
+    expect(panelElement('.cll-upload-panel__live').textContent).toBe('2 uploads cancelled.');
   });
 
   it('returns focus to the recorded trigger when the panel closes', async () => {
@@ -390,9 +396,9 @@ describe('UploadPanelComponent', () => {
     enqueueBlocked();
     await flush();
 
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__cancel-all')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__cancel-all').click();
     fixture.detectChanges();
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__done')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__done').click();
     fixture.detectChanges();
 
     expect(document.activeElement).toBe(trigger);
@@ -451,7 +457,7 @@ describe('UploadPanelComponent', () => {
     queue.cancel(queue.items()[0].id);
     await flush();
 
-    panel().querySelector<HTMLElement>('.cll-upload-panel__title')!.focus();
+    panelElement<HTMLElement>('.cll-upload-panel__title').focus();
     panel().dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     await flush();
 
@@ -477,7 +483,9 @@ describe('UploadPanelComponent', () => {
     panel().dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     await flush();
     expect(queue.minimized()).toBe(true);
-    queue.cancel(queue.items().find((item) => item.status === 'uploading')!.id);
+    const active = queue.items().find((item) => item.status === 'uploading');
+    assert.isDefined(active);
+    queue.cancel(active.id);
     await flush();
 
     panel().dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', repeat: true, bubbles: true}));
@@ -503,13 +511,14 @@ describe('UploadPanelComponent', () => {
       }),
     );
     await flush();
-    const failure = queue.items().find((item) => item.status === 'error')!;
+    const failure = queue.items().find((item) => item.status === 'error');
+    assert.isDefined(failure);
     expect(failure.error?.recovery).toBe('replace');
     expect(panel().querySelector('.cll-upload-panel__retry-failed')).toBeNull();
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__clear-completed')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__clear-completed').click();
     await flush();
     expect(queue.items().map((item) => item.id)).toEqual([failure.id]);
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__done')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__done').click();
     await flush();
     expect(queue.items()).toEqual([]);
   });
@@ -559,11 +568,11 @@ describe('UploadPanelComponent', () => {
     queue.enqueue([uploadFile('large.zip', 18)], options(gate.adapter));
     await flush();
     expect(queue.items()[0].status).toBe('success');
-    expect(panel().querySelector('.cll-upload-panel__overall-progress')!.textContent).toContain('10%');
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__clear-completed')!.click();
+    expect(panelElement('.cll-upload-panel__overall-progress').textContent).toContain('10%');
+    panelElement<HTMLButtonElement>('.cll-upload-panel__clear-completed').click();
     await flush();
     expect(queue.items().some((item) => item.id === small.id)).toBe(false);
-    expect(panel().querySelector('.cll-upload-panel__overall-progress')!.textContent).toContain('10%');
+    expect(panelElement('.cll-upload-panel__overall-progress').textContent).toContain('10%');
     gate.release();
   });
 
@@ -594,7 +603,7 @@ describe('UploadPanelComponent', () => {
       }),
     );
     await flush();
-    const retry = panel().querySelector<HTMLButtonElement>('.cll-upload-panel__retry-failed')!;
+    const retry = panelElement<HTMLButtonElement>('.cll-upload-panel__retry-failed');
     retry.focus();
     fail = false;
     retry.click();
@@ -603,7 +612,7 @@ describe('UploadPanelComponent', () => {
     const trigger = document.createElement('button');
     document.body.appendChild(trigger);
     TestBed.inject(UploadPanelManager).setTrigger(trigger);
-    const clear = panel().querySelector<HTMLButtonElement>('.cll-upload-panel__clear-completed')!;
+    const clear = panelElement<HTMLButtonElement>('.cll-upload-panel__clear-completed');
     clear.focus();
     clear.click();
     await flush();
@@ -624,28 +633,26 @@ describe('UploadPanelComponent', () => {
     expect(inline.querySelector('.cll-upload-panel__minimize')).toBeNull();
     expect(inline.querySelector('.cll-upload-panel__cancel-all')).toBeNull();
     expect(panel().querySelector('.cll-upload-panel__card')).toBeNull();
-    expect(panel().querySelector('.cll-upload-panel__live')!.textContent!.trim()).toBe('');
+    expect(panelElement('.cll-upload-panel__live').textContent?.trim()).toBe('');
   });
   it('keeps byte accounting stable when a fresh inline renderer replaces the dock', async () => {
     const gate = blockedAdapter();
     queue.enqueue([uploadFile('small.zip', 2)], options({...gate.adapter, uploadChunk: async () => undefined}));
     queue.enqueue([uploadFile('large.zip', 18)], options(gate.adapter));
     await flush();
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__clear-completed')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__clear-completed').click();
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__overall-progress')!.textContent).toContain('10%');
+    expect(panelElement('.cll-upload-panel__overall-progress').textContent).toContain('10%');
     const inline = TestBed.createComponent(UploadPanelComponent);
     inline.componentRef.setInput('inline', true);
     inline.detectChanges();
     await flush();
-    expect(
-      TestBed.inject(UploadPanelManager)
-        .transferItems()
-        .reduce((sum, item) => sum + item.file.size, 0),
-    ).toBe(20);
+    const manager = TestBed.inject(UploadPanelManager);
+    expect(manager.transferItems().map((item) => item.file.name)).toEqual(['large.zip']);
+    expect(manager.transferTotals()).toEqual({uploaded: 2, size: 20});
     inline.destroy();
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__overall-progress')!.textContent).toContain('10%');
+    expect(panelElement('.cll-upload-panel__overall-progress').textContent).toContain('10%');
     gate.release();
   });
 
@@ -693,9 +700,9 @@ describe('UploadPanelComponent', () => {
     gate.release();
     queue.enqueue([uploadFile('first.zip'), uploadFile('second.zip')], options(gate.adapter));
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__title')!.textContent).toBe('Upload complete');
-    expect(panel().querySelector('.cll-upload-panel__summary-toggle')!.textContent).toContain('Completed (2)');
-    expect(panel().querySelector('.cll-upload-panel__summary-size')!.textContent).toBe('8 B');
+    expect(panelElement('.cll-upload-panel__title').textContent).toBe('Upload complete');
+    expect(panelElement('.cll-upload-panel__summary-toggle').textContent).toContain('Completed (2)');
+    expect(panelElement('.cll-upload-panel__summary-size').textContent).toBe('8 B');
     expect(panel().textContent).not.toContain('·');
   });
 
@@ -708,11 +715,12 @@ describe('UploadPanelComponent', () => {
           throw {code: 'network', phase: 'chunk'};
         },
         combine: async () => undefined,
+        cancel: async () => undefined,
       }),
     );
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__title')!.textContent).toBe('Uploads finished');
-    expect(panel().querySelector('.cll-upload-panel__failure')!.textContent).toBe('1 failed');
+    expect(panelElement('.cll-upload-panel__title').textContent).toBe('Uploads finished');
+    expect(panelElement('.cll-upload-panel__failure').textContent).toBe('1 failed');
   });
 
   it('shows only an aggregate labeled estimate after sustained progress, then hides stale estimates', async () => {
@@ -734,7 +742,7 @@ describe('UploadPanelComponent', () => {
         ),
       );
       await flush();
-      const estimate = () => panel().querySelector('.cll-upload-panel__remaining')!.textContent!.trim();
+      const estimate = () => panelElement('.cll-upload-panel__remaining').textContent?.trim();
       expect(estimate()).toBe('');
       await vi.advanceTimersByTimeAsync(1000);
       progress(100);
@@ -750,7 +758,7 @@ describe('UploadPanelComponent', () => {
       progress(300);
       await flush();
       expect(estimate()).toBe('About 1m 37s left');
-      expect(panel().querySelector('.cll-upload-panel__meta')!.textContent).toContain('300 B of');
+      expect(panelElement('.cll-upload-panel__meta').textContent).toContain('300 B of');
       expect(panel().querySelector('.cll-upload-panel__rate')).toBeNull();
       expect(panel().querySelector('.cll-upload-panel__meta .cll-upload-panel__remaining')).toBeNull();
       await vi.advanceTimersByTimeAsync(4000);
@@ -766,8 +774,8 @@ describe('UploadPanelComponent', () => {
     const gate = blockedAdapter();
     queue.enqueue([uploadFile('first.zip'), uploadFile('second.zip')], options(gate.adapter));
     await flush();
-    expect(panel().querySelector('[data-status="queued"] .cll-upload-panel__meta')!.textContent!.trim()).toBe('Queued');
-    expect(panel().querySelector('[data-status="uploading"] .cll-upload-panel__meta')!.textContent).toContain(
+    expect(panelElement('[data-status="queued"] .cll-upload-panel__meta').textContent?.trim()).toBe('Queued');
+    expect(panelElement('[data-status="uploading"] .cll-upload-panel__meta').textContent).toContain(
       '0 B of 4 B uploaded',
     );
     expect(panel().querySelector('.cll-upload-panel__meta .cll-upload-panel__remaining')).toBeNull();
@@ -782,14 +790,14 @@ describe('UploadPanelComponent', () => {
       options({...gate.adapter, uploadChunk: async () => undefined}),
     );
     await flush();
-    panel().querySelector<HTMLButtonElement>('.cll-upload-panel__close')!.click();
+    panelElement<HTMLButtonElement>('.cll-upload-panel__close').click();
     queue.enqueue([uploadFile('new.zip')], options(gate.adapter));
     await flush();
     expect(panel().querySelector('.cll-upload-panel__card')).not.toBeNull();
     expect(panel().textContent).toContain('new.zip');
     expect(panel().textContent).not.toContain('old-a.zip');
-    expect(panel().querySelector('.cll-upload-panel__aggregate')!.textContent).toContain('0 B of 4 B uploaded');
-    expect(panel().querySelector('.cll-upload-panel__overall-progress')!.textContent).toContain('0%');
+    expect(panelElement('.cll-upload-panel__aggregate').textContent).toContain('0 B of 4 B uploaded');
+    expect(panelElement('.cll-upload-panel__overall-progress').textContent).toContain('0%');
     gate.release();
   });
   it('hands focus from the compact badge to the expanded disclosure when a transfer fails', async () => {
@@ -803,12 +811,13 @@ describe('UploadPanelComponent', () => {
             reject = fail;
           }),
         combine: async () => undefined,
+        cancel: async () => undefined,
       }),
     );
     await flush();
     queue.minimize();
     await flush();
-    const badge = panel().querySelector<HTMLButtonElement>('.cll-upload-panel__badge')!;
+    const badge = panelElement<HTMLButtonElement>('.cll-upload-panel__badge');
     badge.focus();
     reject({code: 'network', phase: 'chunk'});
     await flush();
@@ -865,21 +874,18 @@ describe('UploadPanelComponent', () => {
           throw {code: 'conflict', phase: 'chunk', message: '412'};
         },
         combine: async () => undefined,
+        cancel: async () => undefined,
       }),
     );
     await flush();
-    expect(panel().querySelector('.cll-upload-panel__error')!.textContent).toContain(
-      'The upload cannot continue. (412)',
-    );
-    expect(panel().querySelector('.cll-upload-panel__live')!.textContent).toContain(
-      'The upload cannot continue. (412)',
-    );
+    expect(panelElement('.cll-upload-panel__error').textContent).toContain('The upload cannot continue. (412)');
+    expect(panelElement('.cll-upload-panel__live').textContent).toContain('The upload cannot continue. (412)');
   });
 
   it('mounts an empty live region before the first upload and preserves it through ownership handoff', async () => {
-    const live = panel().querySelector('.cll-upload-panel__live')!;
+    const live = panelElement('.cll-upload-panel__live');
     expect(live).not.toBeNull();
-    expect(live.textContent!.trim()).toBe('');
+    expect(live.textContent?.trim()).toBe('');
     enqueueBlocked();
     await flush();
     expect(panel().querySelector('.cll-upload-panel__live')).toBe(live);
@@ -890,7 +896,7 @@ describe('UploadPanelComponent', () => {
     const inlineLive = fixture.nativeElement.querySelector(
       '.cll-upload-panel--inline .cll-upload-panel__live',
     ) as HTMLElement;
-    expect(live.textContent!.trim()).toBe('');
+    expect(live.textContent?.trim()).toBe('');
     expect(inlineLive.textContent).toContain('Uploading bundle.zip.');
     fixture.componentRef.setInput('inline', false);
     fixture.detectChanges();
