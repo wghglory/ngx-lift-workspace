@@ -1,5 +1,7 @@
 import {AbstractControl, ValidationErrors, ValidatorFn} from '@angular/forms';
 
+import {notifyChildErrorChanges, setChildError} from './child-errors';
+
 /**
  * Creates a validator function that checks for intersection between two form controls within a FormGroup.
  * Both controls' values must be arrays. The validator sets an error on both controls if they have any common values.
@@ -34,18 +36,10 @@ export function intersectionValidator<T = string>(controlName1: string, controlN
     const first = control1?.value;
     const second = control2?.value;
     const invalid = Array.isArray(first) && Array.isArray(second) && first.some((value: T) => second.includes(value));
-    updateIntersectionError(control1, invalid);
-    updateIntersectionError(control2, invalid);
+    const changed = [control1, control2].filter((control): control is AbstractControl =>
+      setChildError(control, 'intersection', invalid),
+    );
+    notifyChildErrorChanges(formGroup, changed);
     return invalid ? {intersection: true} : null;
   };
-}
-
-function updateIntersectionError(control: AbstractControl | null, invalid: boolean): void {
-  if (!control || control.hasError('intersection') === invalid) return;
-  const errors = {...control.errors};
-  delete errors['intersection'];
-  if (invalid) {
-    errors['intersection'] = true;
-  }
-  control.setErrors(Object.keys(errors).length > 0 ? errors : null, {emitEvent: false});
 }

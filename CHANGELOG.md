@@ -14,7 +14,9 @@ recorded for the affected releases.
   followed by an error stays on the initiating step. Open-ended result streams can use `take(1)` to accept their first
   result.
 - Clearing an upload releases the panel's references to its file. `UploadPanelManager.transferItems()` contains live
-  non-cancelled rows. `transferTotals()` includes bytes from cleared successes in the continuing batch.
+  non-cancelled rows. `transferTotals()` includes bytes from cleared successes in the continuing batch. To keep
+  completed names and counts, copy metadata in the
+  [completion handler](docs/design/clr-lift/upload-design-spec.md#retaining-a-completion-summary).
 
 ### Fixed
 

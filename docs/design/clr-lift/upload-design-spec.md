@@ -197,6 +197,22 @@ must participate as a block for this margin to apply; the summary paragraph insi
 - Keep telemetry on one line and compact docks on two lines as estimates appear or disappear; use the information
   hierarchy refinement above for the current byte/ETA arrangement.
 
+### Retaining a completion summary
+
+`UploadPanelManager.transferItems()` contains current non-cancelled rows. Clearing a row releases its `File` from the
+panel. `transferTotals()` retains the byte contribution of cleared successes during the current batch.
+
+Consumers that display completed names or counts after clearing can record the metadata in their own completion handler.
+Copy the fields needed by the summary while the item is available.
+
+```ts
+const completed: {id: string; name: string; size: number}[] = [];
+// In the successful completion handler for each item:
+const item = await queue.completion(id);
+completed.push({id: item.id, name: item.file.name, size: item.file.size});
+// completed.length is the number of successes recorded by this consumer.
+```
+
 ## Latest verification: screenshot refinements (2026-11-24)
 
 - Upload component/renderer/drop helpers: 63 unit tests passed, including atomic count rejection preserving existing

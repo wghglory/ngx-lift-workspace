@@ -22,13 +22,35 @@ test('the first URL task succeeds without the later HTTPS example', async ({page
   await expect(starter.locator('output')).toHaveText('INVALID');
 });
 
+test('duplicate field messages appear and clear on both controls', async ({page}) => {
+  await page.goto('/ngx-lift/validators/unique');
+  const starter = page.getByTestId('unique-validator-starter');
+  const first = starter.locator('#unique-control-0');
+  const second = starter.locator('#unique-control-1');
+  await first.fill('blue');
+  await second.fill('blue');
+  await second.blur();
+  const messages = starter.locator('clr-control-error').filter({hasText: 'Duplicated'});
+  await expect(messages).toHaveCount(2);
+  await second.fill('green');
+  await second.blur();
+  await expect(messages).toHaveCount(0);
+  await expect(starter.locator('output')).toHaveText('VALID');
+});
+
 test('overlapping namespace selections can be corrected and cleared', async ({page}) => {
   await page.goto('/ngx-lift/validators/intersection');
   const starter = page.getByTestId('intersection-validator-starter');
   await starter.locator('#intersection-included').selectOption(['default']);
   await starter.locator('#intersection-excluded').selectOption(['default']);
+  await starter.locator('#intersection-included').focus();
+  await starter.locator('#intersection-excluded').focus();
+  await starter.locator('#intersection-excluded').blur();
+  const messages = starter.locator('clr-control-error').filter({hasText: 'cannot overlap'});
+  await expect(messages).toHaveCount(2);
   await expect(starter.locator('cll-alert')).toBeVisible();
   await starter.locator('#intersection-excluded').selectOption(['kube-system']);
+  await expect(messages).toHaveCount(0);
   await expect(starter.locator('cll-alert')).toHaveCount(0);
   await expect(starter.locator('output')).toHaveText('VALID');
   await starter.getByRole('button', {name: 'Clear', exact: true}).click();

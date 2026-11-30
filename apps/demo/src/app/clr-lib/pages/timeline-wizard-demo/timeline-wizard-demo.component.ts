@@ -391,7 +391,7 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   }
 
   private submitAPI() {
-    return this.http.post('your-api', this.buildPayload());
+    return this.http.post('your-api', this.buildPayload(), {observe: 'events', reportProgress: true});
   }
 
   private buildPayload() {

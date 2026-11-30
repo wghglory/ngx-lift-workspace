@@ -23,4 +23,31 @@ test.describe('TimelineWizard component', () => {
     await wizard.getByRole('button', {name: 'Previous', exact: true}).click();
     await expect(cpu).toHaveValue('7');
   });
+
+  test('keeps the review step after a started submission fails and finishes once on retry', async ({page}) => {
+    await page.route('https://randomuser.me/api', (route) => route.fulfill({status: 503, json: {}}));
+    const messages: string[] = [];
+    page.on('dialog', async (dialog) => {
+      messages.push(dialog.message());
+      await dialog.accept();
+    });
+    await page.goto('/clr-lift/components/timeline-wizard');
+    const wizard = page.locator('cll-timeline-wizard');
+    const next = wizard.getByRole('button', {name: 'Next', exact: true});
+    await next.click();
+    await expect(wizard.locator('#service-cpu')).toHaveValue('2');
+    await next.click();
+    await expect(wizard.locator('app-configure-runtime-prop')).toBeVisible();
+    await next.click();
+    const finish = wizard.getByRole('button', {name: 'Finish', exact: true});
+    await finish.click();
+    await expect(wizard.locator('clr-timeline-step-description.error-text')).toContainText('503');
+    await expect(wizard.locator('app-configure-review')).toBeVisible();
+    expect(messages).not.toContain('Finished');
+
+    await page.route('https://randomuser.me/api', (route) => route.fulfill({json: {}}));
+    await finish.click();
+    await expect(finish).toHaveCount(0);
+    expect(messages.filter((message) => message === 'Finished')).toHaveLength(1);
+  });
 });

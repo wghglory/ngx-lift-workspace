@@ -1,18 +1,27 @@
 import {TestBed} from '@angular/core/testing';
 import {AbstractControl, FormBuilder, FormControl, FormGroup} from '@angular/forms';
 
+import {controlStatus} from '../signals/form-signals';
 import {UniqueValidator} from './unique.validator';
 
 describe('UniqueValidator', () => {
   it('respects silent model updates while marking and clearing duplicate keys', () => {
     const form = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const firstStatus = TestBed.runInInjectionContext(() => controlStatus(form.controls.a));
     const events = vi.fn();
     form.statusChanges.subscribe(events);
+    form.controls.a.statusChanges.subscribe(events);
+    form.controls.b.statusChanges.subscribe(events);
     form.patchValue({b: 'a'}, {emitEvent: false});
     expect(form.controls.a.hasError('notUnique')).toBe(true);
+    expect(firstStatus()).toBe('VALID');
     form.patchValue({b: 'b'}, {emitEvent: false});
     expect(form.valid).toBe(true);
     expect(events).not.toHaveBeenCalled();
+    form.controls.b.setValue('a');
+    expect(firstStatus()).toBe('INVALID');
+    form.controls.b.setValue('b');
+    expect(firstStatus()).toBe('VALID');
   });
 
   it('validates duplicate values in a FormGroup and removes only its own errors', () => {

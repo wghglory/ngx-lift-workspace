@@ -1,5 +1,16 @@
 import {HttpClient} from '@angular/common/http';
-import {defer, EMPTY, expand, map, Observable, OperatorFunction, queueScheduler, reduce, subscribeOn} from 'rxjs';
+import {
+  defer,
+  EMPTY,
+  expand,
+  filter,
+  map,
+  Observable,
+  OperatorFunction,
+  queueScheduler,
+  subscribeOn,
+  toArray,
+} from 'rxjs';
 
 import {KubernetesList, KubernetesObject} from '../models';
 import {K8sBackoffRetryConfig, retryOnK8sBackoff} from './k8s-retry-backoff.operator';
@@ -121,11 +132,13 @@ export function aggregatePaginatedKubernetesResources<T extends KubernetesObject
           return EMPTY; // No more pages
         }),
         map((response): KubernetesList<T> => ({...response, items: [...(response.items ?? [])]})),
-        reduce((acc, current) => {
-          for (const item of current.items) acc.items.push(item);
-          acc.metadata = current.metadata;
-          return acc;
-        }),
+        toArray(),
+        filter((pages) => pages.length > 0),
+        map((pages) => ({
+          ...pages[0],
+          metadata: pages[pages.length - 1].metadata,
+          items: pages.flatMap((page) => page.items),
+        })),
       );
     });
   };

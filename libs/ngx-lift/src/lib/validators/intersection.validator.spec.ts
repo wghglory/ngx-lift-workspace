@@ -1,5 +1,7 @@
+import {TestBed} from '@angular/core/testing';
 import {FormControl, FormGroup, ValidatorFn, Validators} from '@angular/forms';
 
+import {controlStatus} from '../signals/form-signals';
 import {intersectionValidator} from './intersection.validator';
 
 describe('intersectionValidator', () => {
@@ -91,6 +93,26 @@ describe('intersectionValidator', () => {
     field2.setValue(['different']);
     expect(field1.errors).toEqual({server: true});
     expect(field2.errors).toBeNull();
+  });
+
+  it('keeps child notifications silent when a group write opts out', () => {
+    const left = new FormControl(['a']);
+    const right = new FormControl(['b']);
+    const group = new FormGroup({left, right}, intersectionValidator('left', 'right'));
+    const firstStatus = TestBed.runInInjectionContext(() => controlStatus(left));
+    const status = vi.fn();
+    left.statusChanges.subscribe(status);
+    group.patchValue({right: ['a']}, {emitEvent: false});
+    expect(left.hasError('intersection')).toBe(true);
+    expect(firstStatus()).toBe('VALID');
+    group.updateValueAndValidity();
+    expect(status).not.toHaveBeenCalled();
+    right.setValue(['b']);
+    expect(status).toHaveBeenCalledExactlyOnceWith('VALID');
+    right.setValue(['a']);
+    expect(firstStatus()).toBe('INVALID');
+    right.setValue(['b']);
+    expect(firstStatus()).toBe('VALID');
   });
 
   it('does not clear a required error when both selections are empty', () => {
