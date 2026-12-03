@@ -78,7 +78,7 @@ test('single selection sorts and filters names before paging', async ({page}) =>
   await expect(single.getByRole('button', {name: 'Details Organization 10', exact: true})).toBeVisible();
 
   await single.getByRole('button', {name: 'name filter', exact: true}).click();
-  await page.getByRole('textbox', {name: 'Filter items', exact: true}).fill('Organization 3');
+  await page.getByRole('textbox', {name: 'Filter items', exact: true}).fill('  ORGANIZATION 3  ');
   await expect(single.getByRole('button', {name: 'Details Organization 3', exact: true})).toBeVisible();
   await expect(single.locator('clr-dg-row')).toHaveCount(1);
 });

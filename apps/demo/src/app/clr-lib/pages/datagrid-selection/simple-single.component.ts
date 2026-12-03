@@ -54,7 +54,7 @@ export class SingleOrganizationGridComponent {
         'value' in filter &&
         typeof filter.value === 'string',
     );
-    this.nameFilter.set(nameFilter?.value.toLowerCase() ?? '');
+    this.nameFilter.set(nameFilter?.value.trim().toLowerCase() ?? '');
     this.nameSort.set(state.sort);
   }
 }
