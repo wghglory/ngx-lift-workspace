@@ -16,6 +16,7 @@
     [clrDgLoading]="organizationsQuery.isLoading()"
     [clrDgItemsIdentityFn]="organizationKey"
     [clrDgRowSelection]="true"
+    (clrDgRefresh)="refresh($event)"
   >
     <clr-dg-column clrDgField="name">{{ 'organizationExample.name' | translate }}</clr-dg-column>
     <clr-dg-column>{{ 'common.details' | translate }}</clr-dg-column>
@@ -42,7 +43,7 @@
       <clr-dg-pagination
         [clrDgPageSize]="pageSize"
         [clrDgPage]="page()"
-        [clrDgTotalItems]="organizationsQuery.value()?.length ?? 0"
+        [clrDgTotalItems]="matchingItems().length"
         (clrDgPageChange)="page.set($event)"
       />
     </clr-dg-footer>

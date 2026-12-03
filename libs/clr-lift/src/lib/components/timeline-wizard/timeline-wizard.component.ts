@@ -102,9 +102,13 @@ export class TimelineWizardComponent implements AfterViewInit {
         throw new Error('Current component reference is not available');
       }
       const service = this.timelineWizardService;
-      const step = service.currentStep;
+      const stepIndex = service.currentStepIndex;
+      // Form saves replace the service snapshot. Only the input owns the step definition.
+      const definition = this.timelineSteps()[stepIndex];
       const ownsAction = () =>
-        this.currentComponentRef === currentRef && service.steps[service.currentStepIndex] === step;
+        this.currentComponentRef === currentRef &&
+        service.currentStepIndex === stepIndex &&
+        this.timelineSteps()[stepIndex] === definition;
       return currentRef.instance.next$.pipe(
         // A true emission explicitly accepts the step, including from a long-lived success notifier.
         takeWhile((result) => result !== true, true),

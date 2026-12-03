@@ -679,6 +679,21 @@ describe('TimelineWizardComponent', () => {
     expect(component.timelineWizardService.steps[0].state).toBe(ClrTimelineStepState.SUCCESS);
   });
 
+  it('settles an action after the form data debounce updates its step', async () => {
+    await flushEffects();
+    const step = component.currentComponentRef.instance;
+    const action = new Subject<boolean>();
+    step.next$ = action;
+    step.form?.get('field1')?.setValue('updated');
+    component.nextStep();
+    vi.advanceTimersByTime(300);
+
+    action.next(true);
+
+    expect(component.timelineWizardService.currentStepIndex).toBe(1);
+    expect(component.timelineWizardService.steps[0].data).toEqual({field1: 'updated'});
+  });
+
   it('ignores completion from a step replaced at the same index', () => {
     const action = new Subject<boolean>();
     component.currentComponentRef.instance.next$ = action;

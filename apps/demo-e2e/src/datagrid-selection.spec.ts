@@ -72,6 +72,17 @@ test('a row action on a nonselectable page keeps an off-page single selection', 
   await expect(single.getByRole('radio', {name: 'Select Organization 2', exact: true})).toBeChecked();
 });
 
+test('single selection sorts and filters names before paging', async ({page}) => {
+  const single = page.getByTestId('selection-single');
+  await single.getByRole('button', {name: 'Name', exact: true}).click();
+  await expect(single.getByRole('button', {name: 'Details Organization 10', exact: true})).toBeVisible();
+
+  await single.getByRole('button', {name: 'name filter', exact: true}).click();
+  await page.getByRole('textbox', {name: 'Filter items', exact: true}).fill('Organization 3');
+  await expect(single.getByRole('button', {name: 'Details Organization 3', exact: true})).toBeVisible();
+  await expect(single.locator('clr-dg-row')).toHaveCount(1);
+});
+
 test('picker keeps edits buffered across its grid, filter popup and signpost until composite departure', async ({
   page,
 }) => {
