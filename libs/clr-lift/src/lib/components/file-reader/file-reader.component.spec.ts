@@ -712,8 +712,13 @@ describe('FileReaderComponent real form integration', () => {
     host.disabled.set(true);
     fixture.detectChanges();
     const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+    const reader = fixture.debugElement.query(By.directive(FileReaderComponent))
+      .componentInstance as FileReaderComponent;
     expect(input.disabled).toBe(true);
+    reader.isDisabled.set(false);
+    expect(reader.isDisabled()).toBe(false);
     host.form.disable();
+    expect(reader.isDisabled()).toBe(true);
     host.disabled.set(false);
     fixture.detectChanges();
     expect(input.disabled).toBe(true);

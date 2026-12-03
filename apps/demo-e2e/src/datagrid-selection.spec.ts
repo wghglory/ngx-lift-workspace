@@ -66,7 +66,7 @@ test('a row action on a nonselectable page keeps an off-page single selection', 
   await expect(details).toBeVisible();
   await expect(single.getByRole('radio', {name: 'Select Organization 3', exact: true})).toBeDisabled();
   await details.click();
-  await expect(single.getByTestId('single-details-count')).toHaveText('1');
+  await expect(single.getByTestId('single-details')).toHaveText('Organization 3 · Maintenance');
   await expect(single.getByTestId('single-selection-value')).toHaveText('org-2');
   await single.getByRole('button', {name: 'Previous Page', exact: true}).click();
   await expect(single.getByRole('radio', {name: 'Select Organization 2', exact: true})).toBeChecked();

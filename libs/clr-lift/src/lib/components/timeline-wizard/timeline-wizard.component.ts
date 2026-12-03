@@ -101,14 +101,17 @@ export class TimelineWizardComponent implements AfterViewInit {
       if (!currentRef) {
         throw new Error('Current component reference is not available');
       }
-      // Fly into the component and switch to next$ stream (e.g. API call when clicking next button)
+      const service = this.timelineWizardService;
+      const step = service.currentStep;
+      const ownsAction = () =>
+        this.currentComponentRef === currentRef && service.steps[service.currentStepIndex] === step;
       return currentRef.instance.next$.pipe(
         // A true emission explicitly accepts the step, including from a long-lived success notifier.
         takeWhile((result) => result !== true, true),
         last(),
         createAsyncState({
           next: () => {
-            if (this.currentComponentRef !== currentRef) return;
+            if (!ownsAction()) return;
             if (this.timelineWizardService.isLastStep) {
               this.finish();
             } else {
@@ -116,7 +119,7 @@ export class TimelineWizardComponent implements AfterViewInit {
             }
           },
           error: (err) => {
-            if (this.currentComponentRef === currentRef) this.setStepAsError(err);
+            if (ownsAction()) this.setStepAsError(err);
           },
         }),
       );

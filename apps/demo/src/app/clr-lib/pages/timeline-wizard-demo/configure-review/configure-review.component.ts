@@ -1,7 +1,6 @@
 import {KeyValuePipe} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
-import {defer} from 'rxjs';
 import {TimelineBaseComponent, TimelineWizardService, TranslatePipe} from 'clr-lift';
 
 import {Deployment} from '../deployment.type';
@@ -17,9 +16,8 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   private timelineWizardService = inject(TimelineWizardService);
   private http = inject(HttpClient);
 
-  // Use defer so buildPayload reads the current wizard step data when Next is clicked.
-  // The request emits a sent event before its response or failure.
-  override next$ = defer(() => this.submitAPI());
+  // This demo request shows HTTP event handling without sending the deployment form to a third party.
+  override next$ = this.http.get('https://randomuser.me/api', {observe: 'events', reportProgress: true});
 
   get operatorStep() {
     return this.timelineWizardService.getStepData<Pick<Deployment, 'operator'>>('operator');
@@ -29,20 +27,5 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   }
   get runtimePropertiesStep() {
     return this.timelineWizardService.getStepData<Pick<Deployment, 'appProperties'>>('runtime-properties');
-  }
-
-  private submitAPI() {
-    return this.http.get('https://randomuser.me/api', {
-      ...this.buildPayload(),
-      observe: 'events',
-      reportProgress: true,
-    });
-  }
-
-  private buildPayload() {
-    return this.timelineWizardService.allStepsData.reduce(
-      (accumulator, currentStep) => ({...accumulator, ...currentStep.data}),
-      {},
-    );
   }
 }

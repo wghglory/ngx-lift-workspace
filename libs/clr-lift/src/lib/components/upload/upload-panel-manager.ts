@@ -27,9 +27,8 @@ export class UploadPanelManager {
   private readonly scopes = new Map<string, {adapter: UploadAdapter; scope?: string}>();
   private readonly suppressors = new Set<object>();
   readonly suppressed = signal(false);
-  /** File-bearing snapshots for transfers still present in the queue. */
+  private readonly transferHistory = new Map<string, UploadItem>();
   readonly transferItems = signal<readonly UploadItem[]>([]);
-  readonly transferTotals = signal({uploaded: 0, size: 0});
 
   setSuppressed(owner: object, value: boolean): void {
     if (value) this.suppressors.add(owner);
@@ -73,31 +72,18 @@ export class UploadPanelManager {
   private window?: UploadPanelWindowComponent;
 
   constructor() {
-    let previousIds = new Set<string>();
-    let previousSuccesses = new Map<string, number>();
-    let clearedBytes = 0;
     effect(() => {
       const items = this.queue.items();
       const ids = new Set(items.map((item) => item.id));
       for (const id of this.scopes.keys()) if (!ids.has(id)) this.scopes.delete(id);
-      // Cleared successes still count in a continuing batch. Keep only their byte contribution.
-      if (items.some((item) => previousIds.has(item.id))) {
-        for (const [id, bytes] of previousSuccesses) if (!ids.has(id)) clearedBytes += bytes;
-      } else {
-        clearedBytes = 0;
+      // A disjoint set starts a new displayed batch, even if Close and enqueue happen in one render turn.
+      // Retain cleared successes only while at least one recorded item still connects the ongoing batch.
+      if (!items.some((item) => this.transferHistory.has(item.id))) this.transferHistory.clear();
+      for (const [id, previous] of this.transferHistory) {
+        if (!ids.has(id) && previous.status !== 'success') this.transferHistory.delete(id);
       }
-      previousIds = ids;
-      previousSuccesses = new Map();
-      let uploaded = clearedBytes;
-      let size = clearedBytes;
-      for (const item of items) {
-        if (item.status === 'cancelled') continue;
-        if (item.status === 'success') previousSuccesses.set(item.id, item.file.size);
-        uploaded += item.uploadedBytes;
-        size += item.file.size;
-      }
-      this.transferItems.set(items.filter((item) => item.status !== 'cancelled'));
-      this.transferTotals.set({uploaded, size});
+      for (const item of items) this.transferHistory.set(item.id, item);
+      this.transferItems.set([...this.transferHistory.values()].filter((item) => item.status !== 'cancelled'));
     });
     inject(DestroyRef).onDestroy(() => this.overlayRef?.dispose());
   }

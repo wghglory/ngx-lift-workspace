@@ -95,7 +95,7 @@ describe('intersectionValidator', () => {
     expect(field2.errors).toBeNull();
   });
 
-  it('keeps child notifications silent when a group write opts out', () => {
+  it('keeps a silent write quiet and publishes on the next group update', () => {
     const left = new FormControl(['a']);
     const right = new FormControl(['b']);
     const group = new FormGroup({left, right}, intersectionValidator('left', 'right'));
@@ -105,10 +105,11 @@ describe('intersectionValidator', () => {
     group.patchValue({right: ['a']}, {emitEvent: false});
     expect(left.hasError('intersection')).toBe(true);
     expect(firstStatus()).toBe('VALID');
-    group.updateValueAndValidity();
     expect(status).not.toHaveBeenCalled();
+    group.updateValueAndValidity();
+    expect(status).toHaveBeenCalledExactlyOnceWith('INVALID');
     right.setValue(['b']);
-    expect(status).toHaveBeenCalledExactlyOnceWith('VALID');
+    expect(status.mock.calls).toEqual([['INVALID'], ['VALID']]);
     right.setValue(['a']);
     expect(firstStatus()).toBe('INVALID');
     right.setValue(['b']);

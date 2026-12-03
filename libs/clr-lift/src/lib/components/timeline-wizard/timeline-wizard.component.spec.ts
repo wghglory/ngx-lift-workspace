@@ -679,6 +679,21 @@ describe('TimelineWizardComponent', () => {
     expect(component.timelineWizardService.steps[0].state).toBe(ClrTimelineStepState.SUCCESS);
   });
 
+  it('ignores completion from a step replaced at the same index', () => {
+    const action = new Subject<boolean>();
+    component.currentComponentRef.instance.next$ = action;
+    component.nextStep();
+
+    const [original, ...remaining] = component.timelineWizardService.steps;
+    const replacement = {...original, title: 'Replacement', state: ClrTimelineStepState.CURRENT};
+    fixture.componentRef.setInput('timelineSteps', [replacement, ...remaining]);
+    fixture.detectChanges();
+
+    action.next(true);
+    expect(component.timelineWizardService.currentStep).toBe(replacement);
+    expect(replacement.state).toBe(ClrTimelineStepState.CURRENT);
+  });
+
   it('dynamically adapts to updated timelineSteps signal input (branching wizard)', async () => {
     await flushEffects();
     expect(component.timelineWizardService.steps.length).toBe(3);

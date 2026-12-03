@@ -10,13 +10,6 @@ recorded for the affected releases.
 
 - `clr-lift` requires `ngx-lift >=21.7.0` for the upload exports used by its main entry point. Install that peer before
   upgrading `clr-lift`.
-- Timeline wizard step actions advance once on explicit `true` or successful completion after a result. Progress
-  followed by an error stays on the initiating step. Open-ended result streams can use `take(1)` to accept their first
-  result.
-- Clearing an upload releases the panel's references to its file. `UploadPanelManager.transferItems()` contains live
-  non-cancelled rows. `transferTotals()` includes bytes from cleared successes in the continuing batch. To keep
-  completed names and counts, copy metadata in the
-  [completion handler](docs/design/clr-lift/upload-design-spec.md#retaining-a-completion-summary).
 
 ### Fixed
 
@@ -34,9 +27,10 @@ recorded for the affected releases.
 - `QueryClient.fetchQuery()` rejects with an `AbortError` when `ensureEntry()` synchronously removes the entry, and
   `observeQuery()` returns a no-op handle for that entry. Callers that handle fetch errors should treat this rejection
   as a cancelled observation.
-- Development-tool override ranges for `@hono/node-server` and `qs` are consolidated and the lockfile refreshed. This is
-  a lockfile refresh only; issue #260 stays open until the parent-chain, exposure and official-registry evidence
-  required by that issue is recorded. The 21.7.0 deferral below remains the accepted disposition for that release.
+- The development lockfile now resolves `@hono/node-server` to 2.1.9 and `qs` to 6.17.1. This records the resolved
+  versions. The exposure and fresh official-registry checks described in issue #260 remain unverified in this PR.
+- Duplicate and intersection validation now notify affected sibling controls on eventful form updates, including after a
+  silent update or synchronous revalidation.
 
 ### Breaking compatibility notes
 
@@ -61,10 +55,13 @@ compatibility exception is approved by these notes; follow the [version policy](
 - `UploadComponent.disabledState` changes from a writable signal to a read-only derived signal. Consumers writing
   `disabledState.set()` must use the component's `disabled` input or the Angular form control's enable/disable API.
   Existing component input/output names and the chosen-file value contract remain supported.
-- `FileReaderComponent.isDisabled` remains a writable `linkedSignal`, but it is now derived from the component's
-  `disabled` input **and** the owning control's CVA disabled state. A programmatic `isDisabled.set()` no longer survives
-  the next input or form-state change; use the `disabled` input or the form control's enable/disable API for persistent
-  changes. The chosen-file value contract is unchanged.
+- Timeline wizard actions advance once on explicit `true` or successful completion after any emission. Progress followed
+  by an error leaves the step active. Open-ended success streams can emit `true` or use `take(1)` after filtering to a
+  success result. If successful completion can occur without a success result, filter out progress before passing the
+  stream to the wizard.
+- `FileReaderComponent.isDisabled` remains a writable `linkedSignal`. Its derived value is true when either the
+  component's `disabled` input or the owning form disables the reader. A programmatic override lasts until either source
+  changes. Use the `disabled` input or the form control's enable/disable API for persistent changes.
 
 See the [review index](docs/reviews/upload-and-reactive-apis.md) for the historical findings, fix disposition, and
 validation boundaries.

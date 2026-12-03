@@ -1,6 +1,8 @@
 import {AbstractControl, ValueChangeEvent} from '@angular/forms';
 import {filter, Subscription, take} from 'rxjs';
 
+const pendingByGroup = new WeakMap<AbstractControl, Map<string, WeakMap<AbstractControl, boolean>>>();
+
 /**
  * Apply a group validator's error while preserving errors owned by other validators.
  * @param control - Child control that owns the error.
@@ -30,38 +32,53 @@ export function updateChildErrors(
   key: string,
   isInvalid: (control: AbstractControl) => boolean,
 ): void {
-  const changed = new Map<AbstractControl, boolean>();
+  let pendingByKey = pendingByGroup.get(group);
+  if (!pendingByKey) pendingByGroup.set(group, (pendingByKey = new Map()));
+  let pending = pendingByKey.get(key);
+  if (!pending) pendingByKey.set(key, (pending = new WeakMap()));
+  const notifications = new Map<AbstractControl, boolean>();
   for (const control of controls) {
     if (!control) continue;
     const invalid = isInvalid(control);
-    if (setChildError(control, key, invalid)) changed.set(control, invalid);
+    if (setChildError(control, key, invalid)) pending.set(control, invalid);
+    if (pending.has(control)) notifications.set(control, invalid);
   }
-  if (!changed.size) return;
+  if (!notifications.size) return;
 
   const notify = () => {
-    for (const [control, invalid] of changed) {
-      // Another validator can rerun synchronously while an earlier child is notifying its listeners.
-      if (control.hasError(key) === invalid) control.setErrors(control.errors);
+    for (const [control, invalid] of notifications) {
+      // Another validation can already have published or superseded this error.
+      if (pending.get(control) !== invalid || control.hasError(key) !== invalid) continue;
+      pending.delete(control);
+      control.setErrors(control.errors);
     }
   };
   const validatedValue = group.value;
-  const valueUpdate = filter((event): event is ValueChangeEvent<unknown> => event instanceof ValueChangeEvent);
   let rootUpdate: Subscription | undefined;
-  const groupUpdate = group.events.pipe(valueUpdate, take(1)).subscribe((event) => {
-    // A silent pass never publishes the aggregate value Angular created for it.
-    if (event.value !== validatedValue) return;
-    const root = group.root;
-    // The unified value event carries the refreshed aggregate before public valueChanges callbacks run.
-    if (root === group) notify();
-    else rootUpdate = root.events.pipe(valueUpdate, take(1)).subscribe(notify);
-  });
+  const groupUpdate = group.events
+    .pipe(
+      // Ignore reentrant events with a different aggregate and retain changes made by silent passes.
+      filter((event) => event instanceof ValueChangeEvent && event.value === validatedValue),
+      take(1),
+    )
+    .subscribe((event) => {
+      const root = group.root;
+      // The unified value event carries the refreshed aggregate before valueChanges listeners run.
+      if (root === group) notify();
+      else {
+        rootUpdate = root.events
+          .pipe(
+            filter((rootEvent) => rootEvent instanceof ValueChangeEvent && rootEvent.source === event.source),
+            take(1),
+          )
+          .subscribe(notify);
+      }
+    });
 
   queueMicrotask(() => {
     groupUpdate.unsubscribe();
-    // An onlySelf update publishes the group's value without refreshing the root.
-    if (rootUpdate && !rootUpdate.closed) {
-      rootUpdate.unsubscribe();
-      notify();
-    }
+    // A nested onlySelf update does not refresh ancestor values. Keep the notification pending
+    // until an eventful update reaches the root, since setErrors would also notify ancestors.
+    rootUpdate?.unsubscribe();
   });
 }

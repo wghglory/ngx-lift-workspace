@@ -1,5 +1,5 @@
 import {TestBed} from '@angular/core/testing';
-import {AbstractControl, FormBuilder, FormControl, FormGroup} from '@angular/forms';
+import {AbstractControl, FormBuilder, FormControl, FormGroup, ValueChangeEvent} from '@angular/forms';
 
 import {revalidateOnChange} from '../signals/form-bindings';
 import {controlStatus} from '../signals/form-signals';
@@ -70,15 +70,50 @@ describe('UniqueValidator', () => {
     expect([first(), second()]).toEqual(['VALID', 'VALID']);
   });
 
-  it('delivers a nested onlySelf update to the affected sibling', async () => {
+  it('publishes a silent duplicate on the next eventful edit in the same group', () => {
+    const form = new FormGroup(
+      {a: new FormControl('a'), b: new FormControl('b'), c: new FormControl('c')},
+      UniqueValidator.unique(),
+    );
+    const status = TestBed.runInInjectionContext(() => controlStatus(form.controls.a));
+
+    form.patchValue({b: 'a'}, {emitEvent: false});
+    expect(status()).toBe('VALID');
+    form.controls.c.setValue('a');
+    expect(status()).toBe('INVALID');
+  });
+
+  it('publishes sibling errors when an earlier value event listener revalidates the group', () => {
+    const form = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
+    const status = TestBed.runInInjectionContext(() => controlStatus(form.controls.a));
+    let revalidate = true;
+    form.events.subscribe((event) => {
+      if (!(event instanceof ValueChangeEvent) || !revalidate) return;
+      revalidate = false;
+      form.updateValueAndValidity();
+    });
+
+    form.controls.b.setValue('a');
+    expect(status()).toBe('INVALID');
+  });
+
+  it('defers notifications from nested onlySelf validation until the enclosing value is refreshed', async () => {
     const fields = new FormGroup({a: new FormControl('a'), b: new FormControl('b')}, UniqueValidator.unique());
     const outer = new FormGroup({fields});
     const status = TestBed.runInInjectionContext(() => controlStatus(fields.controls.a));
+    const ancestorChanges = vi.fn();
+    outer.statusChanges.subscribe(ancestorChanges);
     fields.patchValue({b: 'a'}, {onlySelf: true});
     await Promise.resolve();
 
-    expect(status()).toBe('INVALID');
+    expect(fields.controls.a.hasError('notUnique')).toBe(true);
+    expect(status()).toBe('VALID');
     expect(outer.value.fields?.b).toBe('b');
+    expect(ancestorChanges).not.toHaveBeenCalled();
+
+    fields.updateValueAndValidity();
+    expect(status()).toBe('INVALID');
+    expect(outer.value.fields?.b).toBe('a');
   });
 
   it('keeps silent nested validation silent through an unrelated outer update', async () => {

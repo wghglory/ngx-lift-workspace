@@ -648,8 +648,7 @@ describe('UploadPanelComponent', () => {
     inline.detectChanges();
     await flush();
     const manager = TestBed.inject(UploadPanelManager);
-    expect(manager.transferItems().map((item) => item.file.name)).toEqual(['large.zip']);
-    expect(manager.transferTotals()).toEqual({uploaded: 2, size: 20});
+    expect(manager.transferItems().map((item) => item.file.name)).toEqual(['small.zip', 'large.zip']);
     inline.destroy();
     await flush();
     expect(panelElement('.cll-upload-panel__overall-progress').textContent).toContain('10%');

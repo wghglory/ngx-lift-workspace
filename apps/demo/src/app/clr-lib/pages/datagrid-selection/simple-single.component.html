@@ -15,27 +15,42 @@
     clrDgSelectionType="single"
     [clrDgLoading]="organizationsQuery.isLoading()"
     [clrDgItemsIdentityFn]="organizationKey"
+    [clrDgRowSelection]="true"
   >
     <clr-dg-column clrDgField="name">{{ 'organizationExample.name' | translate }}</clr-dg-column>
-    <clr-dg-row
-      *clrDgItems="let item of organizationsQuery.value() ?? []"
-      [clrDgItem]="item"
-      [clrDgRowSelectionLabel]="'organizationExample.selectRow' | translate: item.name"
-    >
-      <clr-dg-cell>{{ item.name }}</clr-dg-cell>
-      <clr-dg-cell>
-        <button
-          type="button"
-          class="btn btn-sm btn-link"
-          [attr.aria-label]="('common.details' | translate) + ' ' + item.name"
-          (click)="openDetails()"
-        >
-          {{ 'common.details' | translate }}
-        </button>
-      </clr-dg-cell>
-    </clr-dg-row>
-    <clr-dg-footer><clr-dg-pagination [clrDgPageSize]="2" /></clr-dg-footer>
+    <clr-dg-column>{{ 'common.details' | translate }}</clr-dg-column>
+    @for (item of pageItems(); track item.id) {
+      <clr-dg-row
+        [clrDgItem]="item"
+        [clrDgSelectable]="isSelectable(item)"
+        [clrDgRowSelectionLabel]="'organizationExample.selectRow' | translate: item.name"
+      >
+        <clr-dg-cell>{{ item.name }}</clr-dg-cell>
+        <clr-dg-cell>
+          <button
+            type="button"
+            class="btn btn-sm btn-link"
+            [attr.aria-label]="('common.details' | translate) + ' ' + item.name"
+            (click)="details.set(item)"
+          >
+            {{ 'common.details' | translate }}
+          </button>
+        </clr-dg-cell>
+      </clr-dg-row>
+    }
+    <clr-dg-footer>
+      <clr-dg-pagination
+        [clrDgPageSize]="pageSize"
+        [clrDgPage]="page()"
+        [clrDgTotalItems]="organizationsQuery.value()?.length ?? 0"
+        (clrDgPageChange)="page.set($event)"
+      />
+    </clr-dg-footer>
   </clr-datagrid>
-  <pre data-testid="single-selection-value">{{ organizationId.value }}</pre>
-  <span data-testid="single-details-count">{{ detailsCount() }}</span>
 </cll-datagrid-selection>
+<pre data-testid="single-selection-value">{{ organizationId.value }}</pre>
+@if (details(); as organization) {
+  <p role="status" data-testid="single-details">
+    {{ organization.name }} · {{ statusKeys[organization.status] | translate }}
+  </p>
+}
