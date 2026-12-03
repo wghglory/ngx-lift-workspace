@@ -16,9 +16,8 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   private timelineWizardService = inject(TimelineWizardService);
   private http = inject(HttpClient);
 
-  // use defer or iif is very important here so buildPayload has @Input() data
-  // override next$ = defer(() => this.submitAPI());
-  override next$ = this.submitAPI();
+  // This demo request shows HTTP event handling without sending the deployment form to a third party.
+  override next$ = this.http.get('https://randomuser.me/api', {observe: 'events', reportProgress: true});
 
   get operatorStep() {
     return this.timelineWizardService.getStepData<Pick<Deployment, 'operator'>>('operator');
@@ -28,18 +27,5 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   }
   get runtimePropertiesStep() {
     return this.timelineWizardService.getStepData<Pick<Deployment, 'appProperties'>>('runtime-properties');
-  }
-
-  private submitAPI() {
-    return this.http.get(`https://randomuser.me/api`, this.buildPayload());
-  }
-
-  private buildPayload() {
-    const formSpec = this.timelineWizardService.allStepsData.reduce(
-      (accumulator, currentStep) => ({...accumulator, ...currentStep.data}),
-      {},
-    );
-
-    return formSpec;
   }
 }

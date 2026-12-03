@@ -1,5 +1,16 @@
 import {HttpClient} from '@angular/common/http';
-import {defer, EMPTY, expand, map, Observable, OperatorFunction, reduce} from 'rxjs';
+import {
+  defer,
+  EMPTY,
+  expand,
+  filter,
+  map,
+  Observable,
+  OperatorFunction,
+  queueScheduler,
+  subscribeOn,
+  toArray,
+} from 'rxjs';
 
 import {KubernetesList, KubernetesObject} from '../models';
 import {K8sBackoffRetryConfig, retryOnK8sBackoff} from './k8s-retry-backoff.operator';
@@ -114,15 +125,19 @@ export function aggregatePaginatedKubernetesResources<T extends KubernetesObject
             seenTokens.add(continueToken);
             const params = {...initialParams, continue: continueToken};
             const page$ = http.get<KubernetesListResponse<T>>(endpoint, {params});
-            return retryConfig === false ? page$ : page$.pipe(retryOnK8sBackoff(retryConfig));
+            const retriedPage$ = retryConfig === false ? page$ : page$.pipe(retryOnK8sBackoff(retryConfig));
+            // A caching interceptor can return every page synchronously. Queue subscriptions to bound stack depth.
+            return retriedPage$.pipe(subscribeOn(queueScheduler));
           }
           return EMPTY; // No more pages
         }),
         map((response): KubernetesList<T> => ({...response, items: [...(response.items ?? [])]})),
-        reduce((acc, current) => ({
-          ...acc,
-          metadata: current.metadata,
-          items: [...acc.items, ...current.items],
+        toArray(),
+        filter((pages) => pages.length > 0),
+        map((pages) => ({
+          ...pages[0],
+          metadata: pages[pages.length - 1].metadata,
+          items: pages.flatMap((page) => page.items),
         })),
       );
     });

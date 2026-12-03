@@ -1,5 +1,7 @@
 import {AbstractControl, FormArray, FormGroup, ValidationErrors, ValidatorFn} from '@angular/forms';
 
+import {updateChildErrors} from './child-errors';
+
 /**
  * Validator for checking uniqueness across multiple fields in a FormArray or FormGroup.
  *
@@ -59,7 +61,7 @@ export class UniqueValidator {
         formArray instanceof FormArray ? formArray.controls : Object.values(formArray.controls);
       const targetControls = children.map(keySelector);
       const valueControlMap = new Map<T, AbstractControl<T>>();
-      const invalidControls: AbstractControl<T>[] = [];
+      const invalidControls = new Set<AbstractControl<T>>();
 
       for (const control of targetControls) {
         const value = control.value;
@@ -71,38 +73,15 @@ export class UniqueValidator {
         const controlInMap = valueControlMap.get(value);
 
         if (controlInMap) {
-          if (!invalidControls.includes(controlInMap)) {
-            invalidControls.push(controlInMap);
-          }
-
-          invalidControls.push(control);
+          invalidControls.add(controlInMap);
+          invalidControls.add(control);
         } else {
           valueControlMap.set(value, control);
         }
       }
 
-      const notUniqueError = {notUnique: true};
-
-      // set errors manually for target controls
-      for (const control of targetControls) {
-        const errors = control.errors;
-
-        if (invalidControls.includes(control)) {
-          // set not unique error for invalid controls
-          control.setErrors(errors === null ? notUniqueError : {...errors, ...notUniqueError});
-        } else {
-          // remove not unique errors for valid controls
-          if (errors === null) {
-            control.setErrors(null);
-          } else {
-            const remainingErrors = {...errors};
-            delete remainingErrors['notUnique'];
-            control.setErrors(Object.keys(remainingErrors).length > 0 ? remainingErrors : null);
-          }
-        }
-      }
-
-      return invalidControls.length > 0 ? notUniqueError : null;
+      updateChildErrors(formArray, targetControls, 'notUnique', (control) => invalidControls.has(control));
+      return invalidControls.size ? {notUnique: true} : null;
     };
   }
 }

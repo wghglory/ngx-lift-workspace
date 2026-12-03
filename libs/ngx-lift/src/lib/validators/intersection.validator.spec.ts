@@ -1,5 +1,7 @@
+import {TestBed} from '@angular/core/testing';
 import {FormControl, FormGroup, ValidatorFn, Validators} from '@angular/forms';
 
+import {controlStatus} from '../signals/form-signals';
 import {intersectionValidator} from './intersection.validator';
 
 describe('intersectionValidator', () => {
@@ -57,6 +59,15 @@ describe('intersectionValidator', () => {
     expect(formGroup.errors).toBeNull();
   });
 
+  it('clears a surviving field when its conflicting peer is removed', () => {
+    const first = formGroup.get('field1');
+    formGroup.patchValue({field1: ['shared'], field2: ['shared']});
+    expect(first?.hasError('intersection')).toBe(true);
+    formGroup.removeControl('field2');
+    expect(first?.errors).toBeNull();
+    expect(formGroup.valid).toBe(true);
+  });
+
   it('should return null when one of the controls is not an array', () => {
     formGroup = new FormGroup(
       {
@@ -82,6 +93,27 @@ describe('intersectionValidator', () => {
     field2.setValue(['different']);
     expect(field1.errors).toEqual({server: true});
     expect(field2.errors).toBeNull();
+  });
+
+  it('keeps a silent write quiet and publishes on the next group update', () => {
+    const left = new FormControl(['a']);
+    const right = new FormControl(['b']);
+    const group = new FormGroup({left, right}, intersectionValidator('left', 'right'));
+    const firstStatus = TestBed.runInInjectionContext(() => controlStatus(left));
+    const status = vi.fn();
+    left.statusChanges.subscribe(status);
+    group.patchValue({right: ['a']}, {emitEvent: false});
+    expect(left.hasError('intersection')).toBe(true);
+    expect(firstStatus()).toBe('VALID');
+    expect(status).not.toHaveBeenCalled();
+    group.updateValueAndValidity();
+    expect(status).toHaveBeenCalledExactlyOnceWith('INVALID');
+    right.setValue(['b']);
+    expect(status.mock.calls).toEqual([['INVALID'], ['VALID']]);
+    right.setValue(['a']);
+    expect(firstStatus()).toBe('INVALID');
+    right.setValue(['b']);
+    expect(firstStatus()).toBe('VALID');
   });
 
   it('does not clear a required error when both selections are empty', () => {

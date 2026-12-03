@@ -187,6 +187,23 @@ describe('Datagrid selection through its real form host', () => {
     expect(host.actions).toBe(1);
     expect(host.control.value).toBe('org-2');
   });
+  it('preserves an off-page single selection when a nonselectable row action runs', async () => {
+    TestBed.configureTestingModule({providers: [provideNoopAnimations()]});
+    const fixture = TestBed.createComponent(Host);
+    const host = fixture.componentInstance;
+    host.mode = 'single';
+    host.rowMode = true;
+    host.canSelect.set(false);
+    host.control.setValue('off-page');
+    host.items.set([{id: 'org-1', name: 'North'}]);
+    await settle(fixture);
+    fixture.nativeElement.querySelector('clr-dg-cell button').click();
+    await settle(fixture);
+    expect(host.actions).toBe(1);
+    expect(host.control.value).toBe('off-page');
+    expect(host.control.pristine).toBe(true);
+  });
+
   it('retains caller permission changes made while loading and does not restore focus after departure', async () => {
     TestBed.configureTestingModule({providers: [provideNoopAnimations()]});
     const fixture = TestBed.createComponent(Host);
@@ -552,7 +569,9 @@ describe('Datagrid selection through its real form host', () => {
     expect(element.ownerDocument.activeElement === grid || grid.contains(element.ownerDocument.activeElement)).toBe(
       true,
     );
-    const clear = [...element.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Clear');
+    const clear = Array.from(element.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Clear',
+    );
     if (!clear) throw new Error('cll-datagrid-selection: Clear button not found');
     clear.click();
     await settle();

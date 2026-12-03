@@ -44,6 +44,7 @@ export interface MutateResourceRef<TArgs, TResult, E = Error> {
    * a control-flow signal for submit handlers.
    */
   readonly invalidationError?: Signal<unknown | null>;
+  /** Aggregate status: loading while any accepted invocation is outstanding. `value` and `error` reflect the latest invocation. */
   readonly status: Signal<'idle' | 'loading' | 'resolved' | 'error'>;
   /** True while any accepted invocation is outstanding, including queued `concat` work. */
   readonly isLoading: Signal<boolean>;

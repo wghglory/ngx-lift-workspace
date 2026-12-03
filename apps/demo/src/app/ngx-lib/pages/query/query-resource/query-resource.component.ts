@@ -680,7 +680,7 @@ export class QueryResourceEditFormComponent {
 
   // 3) Save. No local outcome/busy signals: the mutation ref already exposes isLoading()/status(),
   //    so the template reads saveMutation.status() === 'resolved' | 'error' for the result and
-  //    saveMutation.isLoading() for the pending state. status() tracks only the latest invocation.
+  //    saveMutation.isLoading() or status() === 'loading' for aggregate pending state.
   readonly saveMutation = mutateResource(
     (args: Tenant) =>
       new Promise<Tenant>((resolve, reject) =>

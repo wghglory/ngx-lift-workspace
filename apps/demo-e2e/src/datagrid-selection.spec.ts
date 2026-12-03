@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {expect, test, type Page} from '@playwright/test';
 
 import {expectAccessible} from './support/accessibility';
@@ -54,6 +55,32 @@ test('native single radios, Clear, ngModel required validation and reset', async
   await model.getByRole('button', {name: 'Reset', exact: true}).click();
   await expect(model.getByRole('radio', {name: 'Select Organization 1', exact: true})).not.toBeChecked();
   await expect(model.locator('.field-feedback.error')).toHaveCount(0);
+});
+
+test('a row action on a nonselectable page keeps an off-page single selection', async ({page}) => {
+  const single = page.getByTestId('selection-single');
+  await single.getByRole('radio', {name: 'Select Organization 2', exact: true}).check();
+  await expect(single.getByTestId('single-selection-value')).toHaveText('org-2');
+  await single.getByRole('button', {name: 'Next Page', exact: true}).click();
+  const details = single.getByRole('button', {name: 'Details Organization 3', exact: true});
+  await expect(details).toBeVisible();
+  await expect(single.getByRole('radio', {name: 'Select Organization 3', exact: true})).toBeDisabled();
+  await details.click();
+  await expect(single.getByTestId('single-details')).toHaveText('Organization 3 · Maintenance');
+  await expect(single.getByTestId('single-selection-value')).toHaveText('org-2');
+  await single.getByRole('button', {name: 'Previous Page', exact: true}).click();
+  await expect(single.getByRole('radio', {name: 'Select Organization 2', exact: true})).toBeChecked();
+});
+
+test('single selection sorts and filters names before paging', async ({page}) => {
+  const single = page.getByTestId('selection-single');
+  await single.getByRole('button', {name: 'Name', exact: true}).click();
+  await expect(single.getByRole('button', {name: 'Details Organization 10', exact: true})).toBeVisible();
+
+  await single.getByRole('button', {name: 'name filter', exact: true}).click();
+  await page.getByRole('textbox', {name: 'Filter items', exact: true}).fill('  ORGANIZATION 3  ');
+  await expect(single.getByRole('button', {name: 'Details Organization 3', exact: true})).toBeVisible();
+  await expect(single.locator('clr-dg-row')).toHaveCount(1);
 });
 
 test('picker keeps edits buffered across its grid, filter popup and signpost until composite departure', async ({
@@ -113,9 +140,9 @@ test('real fields have unique names, descriptions and light-theme accessibility'
     const labelGroup = page.getByTestId(example).locator('app-organization-picker .field-label');
     const label = await labelGroup.locator(':scope > label').boundingBox();
     const signpost = await labelGroup.locator(':scope > clr-signpost').boundingBox();
-    expect(label).not.toBeNull();
-    expect(signpost).not.toBeNull();
-    const gap = (signpost?.x ?? 0) - ((label?.x ?? 0) + (label?.width ?? 0));
+    assert.ok(label);
+    assert.ok(signpost);
+    const gap = signpost.x - (label.x + label.width);
     expect(gap).toBeGreaterThanOrEqual(4);
     expect(gap).toBeLessThanOrEqual(12);
   }

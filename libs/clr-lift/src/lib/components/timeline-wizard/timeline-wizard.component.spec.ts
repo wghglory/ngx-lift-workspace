@@ -558,6 +558,25 @@ describe('TimelineWizardComponent', () => {
     expect(component.timelineWizardService.currentStepIndex).toBe(1);
   });
 
+  it('advances only the initiating step after its progress stream succeeds', () => {
+    const action = new Subject<number>();
+    component.currentComponentRef.instance.next$ = action;
+    const finished = vi.spyOn(component.finished, 'emit');
+    const confirmed = vi.spyOn(component.confirmed, 'emit');
+    component.nextStep();
+    action.next(0);
+    action.next(50);
+    expect(component.timelineWizardService.currentStepIndex).toBe(0);
+    action.error(new Error('Failed after progress'));
+    expect(component.timelineWizardService.currentStep.state).toBe(ClrTimelineStepState.ERROR);
+
+    component.currentComponentRef.instance.next$ = of(0, 50, 100);
+    component.nextStep();
+    expect(component.timelineWizardService.currentStepIndex).toBe(1);
+    expect(finished).not.toHaveBeenCalled();
+    expect(confirmed).not.toHaveBeenCalled();
+  });
+
   it('keeps a hidden live form bound to its original step', async () => {
     fixture.componentRef.setInput('live', true);
     await flushEffects();
@@ -658,6 +677,36 @@ describe('TimelineWizardComponent', () => {
 
     expect(component.timelineWizardService.currentStepIndex).toBe(1);
     expect(component.timelineWizardService.steps[0].state).toBe(ClrTimelineStepState.SUCCESS);
+  });
+
+  it('settles an action after the form data debounce updates its step', async () => {
+    await flushEffects();
+    const step = component.currentComponentRef.instance;
+    const action = new Subject<boolean>();
+    step.next$ = action;
+    step.form?.get('field1')?.setValue('updated');
+    component.nextStep();
+    vi.advanceTimersByTime(300);
+
+    action.next(true);
+
+    expect(component.timelineWizardService.currentStepIndex).toBe(1);
+    expect(component.timelineWizardService.steps[0].data).toEqual({field1: 'updated'});
+  });
+
+  it('ignores completion from a step replaced at the same index', () => {
+    const action = new Subject<boolean>();
+    component.currentComponentRef.instance.next$ = action;
+    component.nextStep();
+
+    const [original, ...remaining] = component.timelineWizardService.steps;
+    const replacement = {...original, title: 'Replacement', state: ClrTimelineStepState.CURRENT};
+    fixture.componentRef.setInput('timelineSteps', [replacement, ...remaining]);
+    fixture.detectChanges();
+
+    action.next(true);
+    expect(component.timelineWizardService.currentStep).toBe(replacement);
+    expect(replacement.state).toBe(ClrTimelineStepState.CURRENT);
   });
 
   it('dynamically adapts to updated timelineSteps signal input (branching wizard)', async () => {

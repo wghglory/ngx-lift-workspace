@@ -82,7 +82,10 @@ function toUploadError(error: unknown, phase: Phase): UploadError {
   }
   return {
     code: 'upload.error.unknown',
-    message: error instanceof Error ? error.message : String(error),
+    message:
+      error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+        ? error.message
+        : String(error),
     phase,
   };
 }
@@ -97,6 +100,7 @@ export class UploadQueueService {
   private readonly state = signal<readonly UploadItem[]>([]);
   private readonly minimizedState = signal(false);
   private readonly runtimes = new Map<string, Runtime>();
+  private disposed = false;
   private sequence = 0;
   private pumping = false;
 
@@ -169,6 +173,7 @@ export class UploadQueueService {
 
   /** Adds files to the root queue and starts the transport; returns their initial immutable snapshots. */
   enqueue(files: readonly File[], options: UploadQueueOptions): readonly UploadItem[] {
+    if (this.disposed) throw new Error('The upload queue has been destroyed.');
     const created: UploadItem[] = [];
     for (const file of files) {
       const id = `upload-${++this.sequence}`;
@@ -199,13 +204,14 @@ export class UploadQueueService {
   /** Resolves with the terminal item, or rejects with the upload/abort error; rejects for an unknown id. */
   completion(id: string): Promise<UploadItem> {
     const runtime = this.runtimes.get(id);
-    if (!runtime) {
+    const item = this.item(id);
+    if (!runtime || !item) {
       const error = new Error(`Upload item ${id} was not found`);
       error.name = 'UploadItemNotFoundError';
       return Promise.reject(error);
     }
     if (runtime.settlement?.kind === 'success') {
-      return Promise.resolve(this.item(id)!);
+      return Promise.resolve(item);
     }
     if (runtime.settlement?.kind === 'error') {
       return Promise.reject(runtime.settlement.error);
@@ -220,6 +226,7 @@ export class UploadQueueService {
 
   /** Re-runs the failed phase and returns a fresh completion promise when the retry starts. */
   retry(id: string): Promise<UploadItem> | undefined {
+    if (this.disposed) return;
     const runtime = this.runtimes.get(id);
     const item = this.item(id);
     if (!runtime || !item || item.status !== 'error') return;
@@ -347,8 +354,10 @@ export class UploadQueueService {
     this.pumping = true;
     try {
       for (;;) {
-        const runtime = [...this.runtimes.values()].find((candidate) => this.item(candidate.id)?.status === 'queued');
-        if (!runtime) break;
+        const next = this.state().find((item) => item.status === 'queued');
+        if (!next) break;
+        const runtime = this.runtimes.get(next.id);
+        if (!runtime) throw new Error(`Missing runtime for queued upload ${next.id}`);
         await this.process(runtime);
       }
     } finally {
@@ -604,6 +613,7 @@ export class UploadQueueService {
   }
 
   private dispose(): void {
+    this.disposed = true;
     for (const runtime of this.runtimes.values()) {
       if (!runtime.settlement) this.cancel(runtime.id);
     }

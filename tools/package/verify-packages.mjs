@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import semver from 'semver';
 
 const root = resolve(import.meta.dirname, '../..');
 const rootManifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -14,8 +15,10 @@ const freshConsumer = mkdtempSync(join(tmpdir(), 'ngx-lift-fresh-consumer-'));
 
 function run(command, args, cwd = consumer, timeout = 60000) {
   const result = spawnSync(command, args, {cwd, encoding: 'utf8', timeout});
-  if (result.error || result.status !== 0)
-    throw new Error(`${command} failed: ${result.stderr || result.stdout || result.error}`);
+  if (result.error || result.status !== 0) {
+    const detail = [result.error?.message, result.stderr, result.stdout].filter(Boolean).join('\n');
+    throw new Error(`${command} failed: ${detail}`);
+  }
   return result.stdout;
 }
 
@@ -183,6 +186,12 @@ void [valid, client, spinner, tooltip, format, form, translations, emptiness, em
   );
   run(process.execPath, ['consumer.mjs']);
 
+  // Exercise the published minimum peer as well as the two candidate tarballs.
+  const clrManifest = JSON.parse(readFileSync(join(modules, 'clr-lift/package.json'), 'utf8'));
+  const peerRange = clrManifest.peerDependencies['ngx-lift'];
+  const minimumPeer = semver.minVersion(peerRange)?.version;
+  assert.ok(minimumPeer, `Cannot determine the minimum ngx-lift peer for ${peerRange}`);
+
   // Phase 2: Fresh isolated consumer without host node_modules symlinking.
   // Use the official registry explicitly: the workspace .npmrc may point at a mirror, and a
   // "fresh" consumer must not inherit a registry or peer-resolution override from the host.
@@ -225,7 +234,24 @@ void [valid, client, spinner, tooltip, format, form, translations, emptiness, em
     ),
   );
 
-  writeFileSync(join(freshConsumer, 'pnpm-workspace.yaml'), 'strictPeerDependencies: true\nautoInstallPeers: false\n');
+  // The fresh consumer's .npmrc above pins the official registry. It applies to nested workspace packages too,
+  // so the minimum-peer install below uses that registry rather than the host mirror.
+  const minimumConsumer = join(freshConsumer, 'minimum-peer');
+  mkdirSync(minimumConsumer);
+  const manifest = JSON.parse(readFileSync(join(freshConsumer, 'package.json'), 'utf8'));
+  writeFileSync(
+    join(minimumConsumer, 'package.json'),
+    JSON.stringify({
+      name: 'minimum-peer-consumer',
+      private: true,
+      type: 'module',
+      dependencies: {...manifest.dependencies, 'ngx-lift': minimumPeer},
+    }),
+  );
+  writeFileSync(
+    join(freshConsumer, 'pnpm-workspace.yaml'),
+    'packages: [minimum-peer]\nstrictPeerDependencies: true\nautoInstallPeers: false\nresolvePeersFromWorkspaceRoot: false\n',
+  );
   run('pnpm', ['install', '--prefer-offline', '--no-frozen-lockfile'], freshConsumer, 180000);
   for (const name of [
     'key-value-hosts.ts',
@@ -356,6 +382,45 @@ class Negative {items=[{id:'org-1',name:'North'}]; key=(item:{id:string})=>item.
 
   // Resolve the packed export map, without workspace aliases, alongside an ordinary clr-lift consumer.
   const {build} = createRequire(import.meta.resolve('@angular/build/package.json'))('esbuild');
+  const minimumRequire = createRequire(join(minimumConsumer, 'package.json'));
+  const minimumClrRequire = createRequire(minimumRequire.resolve('clr-lift'));
+  assert.equal(minimumClrRequire.resolve('ngx-lift'), minimumRequire.resolve('ngx-lift'));
+  assert.notEqual(
+    minimumRequire.resolve('ngx-lift'),
+    createRequire(join(freshConsumer, 'package.json')).resolve('ngx-lift'),
+  );
+  const minimumEntry = join(minimumConsumer, 'consumer.ts');
+  writeFileSync(minimumEntry, "export * from 'clr-lift'; export * from 'clr-lift/devtools';");
+  run(
+    'pnpm',
+    [
+      'exec',
+      'tsc',
+      '--noEmit',
+      '--strict',
+      '--target',
+      'es2022',
+      '--module',
+      'esnext',
+      '--moduleResolution',
+      'bundler',
+      '--types',
+      'node',
+      minimumEntry,
+    ],
+    freshConsumer,
+  );
+  await build({
+    entryPoints: [minimumEntry],
+    absWorkingDir: minimumConsumer,
+    conditions: ['development'],
+    external: ['@angular/*', '@clr/*', 'rxjs', 'rxjs/*', 'tslib'],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+  });
+  console.log(`Packed clr-lift typechecks and bundles with published ngx-lift@${minimumPeer}.`);
   const {transformAsync} = createRequire(import.meta.resolve('@angular/build/package.json'))('@babel/core');
   const {default: angularLinker} = await import('@angular/compiler-cli/linker/babel');
   for (const condition of ['production', 'development']) {

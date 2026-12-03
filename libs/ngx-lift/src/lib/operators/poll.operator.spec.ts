@@ -77,7 +77,7 @@ describe('poll', () => {
     const forceRefresh = of({param: 'direct'});
     const states: AsyncState<string>[] = [];
 
-    poll({interval, pollingFn: (params: {param: string}) => of(`Data: ${params.param}`), forceRefresh})
+    poll({interval, pollingFn: (params?: {param: string}) => of(`Data: ${params?.param}`), forceRefresh})
       .pipe(take(2))
       .subscribe((state) => {
         states.push(state);
@@ -189,7 +189,7 @@ describe('poll', () => {
       interval,
       pollingFn: (params: string) => of(`Built: ${params}`),
       forceRefresh,
-      paramsBuilder: (input: string) => `transformed-${input}`,
+      paramsBuilder: (input?: string) => `transformed-${input}`,
     })
       .pipe(take(2))
       .subscribe((state) => {
@@ -274,7 +274,7 @@ describe('poll', () => {
 
     poll({
       interval,
-      pollingFn: (params: {id: number}) => of(`Direct: ${JSON.stringify(params)}`),
+      pollingFn: (params?: {id: number}) => of(`Direct: ${JSON.stringify(params)}`),
       forceRefresh,
     })
       .pipe(take(2))
@@ -321,7 +321,7 @@ describe('poll', () => {
   it('uses the newest manual parameters on the next timer tick when a request is already running', async () => {
     const trigger = new Subject<string>();
     const firstRequest = new Subject<string>();
-    const pollingFn = vi.fn((params: string) => (params === 'old' ? firstRequest : of(params)));
+    const pollingFn = vi.fn((params?: string) => (params === 'old' ? firstRequest : of(params)));
     const subscription = poll({interval: 100, forceRefresh: trigger, pollingFn}).subscribe();
 
     trigger.next('old');

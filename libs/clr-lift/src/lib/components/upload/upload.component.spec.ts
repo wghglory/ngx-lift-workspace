@@ -651,8 +651,8 @@ describe('UploadComponent dropzone', () => {
     const {element} = create({multiple: true, maxFiles: 20, accept: '.zip', maxSize: 20});
 
     expect(element.querySelector('.cll-upload__dropzone')).toBeTruthy();
-    expect(element.querySelector('.cll-upload__browse')!.textContent!.trim()).toBe('Choose files');
-    expect(element.querySelector('.cll-upload__folder')!.textContent!.trim()).toBe('Choose folder');
+    expect(element.querySelector('.cll-upload__browse')?.textContent?.trim()).toBe('Choose files');
+    expect(element.querySelector('.cll-upload__folder')?.textContent?.trim()).toBe('Choose folder');
     expect(element.textContent).toContain('20');
     expect(element.querySelector('input[webkitdirectory]')).toBeTruthy();
   });

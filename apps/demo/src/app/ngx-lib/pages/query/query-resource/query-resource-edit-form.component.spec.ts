@@ -79,7 +79,7 @@ describe('QueryResourceEditFormComponent', () => {
     expect(mutate).toHaveBeenCalledWith({id: 'tenant-1', name: 'Acme Corp', role: 'admin'});
     expect(fixture.componentInstance.saveMutation.isLoading()).toBe(false);
 
-    // Deterministic failure (Math.random() < 0.15 is true); status() tracks only the latest call.
+    // Deterministic failure (Math.random() < 0.15 is true); status() reports the latest outcome after all calls settle.
     vi.spyOn(Math, 'random').mockReturnValue(0);
     fixture.componentInstance.save();
     await vi.waitFor(() => expect(fixture.componentInstance.saveMutation.status()).toBe('error'));

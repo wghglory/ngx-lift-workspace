@@ -83,10 +83,14 @@ shaping. `dataToFormValue()` converts incoming data for patchValue. Cold next$ s
 
 The component scopes TimelineWizardService, so independent wizards do not share mutable steps. Next synchronously
 captures data, marks processing and subscribes to the current next$. A last-step confirmed event precedes async success;
-finished emits after success. Do not persist the same operation from both outputs. Errors set step error/description.
-Non-live navigation destroys prior views/subscriptions and creates/patches the next view. Live mode hides/reuses
-index-keyed views. Data edits are debounced 300 ms, while Next/Previous synchronously flush current data. DestroyRef
-cancels patch timers and subscriptions. Cancelling the wizard emits an event; the host closes/destroys it.
+finished emits after success. An explicit `true` accepts the step immediately, including from a long-lived success
+notifier. For other payloads the action must emit and complete successfully. This includes a stream that emits only
+progress and completes. If completion alone does not establish success, filter to the specific success result before
+passing the stream to the wizard. Each action can advance at most one step. Do not persist the same operation from both
+outputs. Errors set step error/description. Non-live navigation destroys prior views/subscriptions and creates/patches
+the next view. Live mode hides/reuses index-keyed views. Data edits are debounced 300 ms, while Next/Previous
+synchronously flush current data. DestroyRef cancels patch timers and subscriptions. Cancelling the wizard emits an
+event; the host closes/destroys it.
 
 ## Clarity, accessibility, and localization
 

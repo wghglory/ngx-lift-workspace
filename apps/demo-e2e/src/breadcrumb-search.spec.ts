@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 import {expectAccessible} from './support/accessibility';
+import {demoLocales, dictionaryMessages} from './support/demo-locales';
 
 const route = '/clr-lift/components/breadcrumb';
 test.beforeEach(async ({page}) => {
@@ -95,26 +96,19 @@ test('replaces stale state and switches all supported dictionaries in the 100-le
   await playground.getByRole('button', {name: 'Replace path'}).click();
   await trigger.click();
   await expect(host.getByRole('searchbox')).toHaveValue('');
-  for (const [label, filterName, clearName] of [
-    ['简体中文', '筛选祖先', '清除筛选'],
-    ['繁體中文', '篩選祖先', '清除篩選'],
-    ['Deutsch', 'Vorfahren filtern', 'Filter löschen'],
-    ['Español', 'Filtrar antecesores', 'Borrar filtro'],
-    ['Français', 'Filtrer les ancêtres', 'Effacer le filtre'],
-    ['日本語', '祖先を絞り込む', '絞り込みをクリア'],
-    ['한국어', '상위 경로 필터링', '필터 지우기'],
-    ['Nederlands', 'Bovenliggende locaties filteren', 'Filter wissen'],
-    ['Português', 'Filtrar ancestrais', 'Limpar filtro'],
-    ['Русский', 'Фильтр предков', 'Очистить фильтр'],
-    ['English', 'Filter ancestors', 'Clear filter'],
-  ]) {
+  // Finish in the initial language so every iteration exercises a language change.
+  for (const {code, label} of [...demoLocales.slice(1), demoLocales[0]]) {
+    const demo = dictionaryMessages(`apps/demo/src/app/core/l10n/demo.l10n.${code.toLowerCase()}.ts`);
+    const breadcrumb = dictionaryMessages('libs/clr-lift/src/lib/components/breadcrumb/breadcrumb.l10n.ts', code);
     await page.locator('.language-trigger').click();
     await page.getByRole('menuitem', {name: label, exact: true}).click();
+    // The lazy demo dictionary replaces the trail items, closing any open details.
+    await expect(host.getByRole('link').first()).toHaveText(demo['breadcrumbPreview.database']);
     await trigger.click();
-    await expect(host.getByRole('searchbox', {name: filterName, exact: true})).toBeFocused();
+    await expect(host.getByRole('searchbox', {name: breadcrumb['filter'], exact: true})).toBeFocused();
     await host.getByRole('searchbox').fill('node-98');
     await expect(host.getByRole('region').getByRole('link')).toHaveCount(1);
-    await expect(host.getByRole('button', {name: clearName, exact: true})).toBeVisible();
+    await expect(host.getByRole('button', {name: breadcrumb['clear'], exact: true})).toBeVisible();
     await host.getByRole('searchbox').press('Escape');
     await expect(trigger).toBeFocused();
   }
@@ -271,7 +265,7 @@ test('forward Tab traverses filtered results and empty recovery before leaving n
   browserName,
 }) => {
   const host = page.getByTestId('search-trail');
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const tab = {chromium: 'Tab', firefox: 'Tab', webkit: 'Alt+Tab'}[browserName];
   const trigger = host.locator('.overflow > button');
   await trigger.click();
   const panel = host.getByRole('region');

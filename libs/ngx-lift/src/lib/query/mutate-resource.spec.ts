@@ -237,6 +237,8 @@ describe('mutateResource', () => {
       } else {
         secondSource.error(failure);
         await rejected;
+        expect(resource.status()).toBe('loading');
+        expect(resource.isLoading()).toBe(true);
         firstSource.next(10);
         expect(await first).toBe(10);
       }

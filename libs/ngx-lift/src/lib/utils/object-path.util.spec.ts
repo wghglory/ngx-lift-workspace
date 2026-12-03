@@ -50,7 +50,7 @@ describe('object-path.util', () => {
       for (const path of ['__proto__.polluted', 'constructor.prototype', 'safe.__proto__', 'prototype']) {
         expect(getValueByPath(data, path)).toBeUndefined();
       }
-      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
     });
 
     it('exposes the caller-chosen return type', () => {
@@ -109,7 +109,7 @@ describe('object-path.util', () => {
       for (const path of ['__proto__.polluted', 'constructor.prototype', 'safe.__proto__', 'prototype']) {
         expect(deleteValueByPath(data, path)).toBe(false);
       }
-      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
       expect(data).toEqual({safe: 'value'});
     });
 
@@ -117,7 +117,7 @@ describe('object-path.util', () => {
       const data: Record<string, unknown> = {};
       Object.defineProperty(data, 'locked', {value: 1, configurable: false, writable: true});
       expect(deleteValueByPath(data, 'locked')).toBe(false);
-      expect(data.locked).toBe(1);
+      expect(data['locked']).toBe(1);
     });
   });
 });

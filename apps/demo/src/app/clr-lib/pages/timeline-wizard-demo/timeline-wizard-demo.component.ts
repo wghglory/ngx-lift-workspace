@@ -358,7 +358,8 @@ export class ConfigureRuntimePropComponent extends TimelineBaseComponent<Runtime
   }
 }`);
 
-  reviewCode = highlight(`import {TimelineBaseComponent, TimelineWizardService} from 'clr-lift';
+  reviewCode = highlight(`import {defer} from 'rxjs';
+import {TimelineBaseComponent, TimelineWizardService} from 'clr-lift';
 import {Component, inject} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Deployment} from '../deployment.type';
@@ -377,7 +378,7 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   private timelineWizardService = inject(TimelineWizardService);
   private http = inject(HttpClient);
 
-  override next$ = this.submitAPI();
+  override next$ = defer(() => this.submitAPI());
 
   get operatorStep() {
     // still support to use title to find the step though id exists.
@@ -391,7 +392,7 @@ export class ConfigureReviewComponent extends TimelineBaseComponent {
   }
 
   private submitAPI() {
-    return this.http.post('your-api', this.buildPayload());
+    return this.http.post('your-api', this.buildPayload(), {observe: 'events', reportProgress: true});
   }
 
   private buildPayload() {

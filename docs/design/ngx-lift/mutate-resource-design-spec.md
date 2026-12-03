@@ -122,7 +122,7 @@ Per-invocation `onSuccess` / `onError` are deliberately **not** members of `Muta
 | :----------------------- | :------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------- |
 | `mutate(args, options?)` | `(args: TArgs, options?: MutateResourceCallOptions<TArgs, TResult, E>) => Promise<TResult>` | Executes the mutation and returns a standard Promise; optional per-call outcome callbacks are isolated from it.         |
 | `value`                  | `Signal<TResult \| undefined>`                                                              | Retains last published success; only the latest accepted invocation can publish a replacement.                          |
-| `status`                 | `Signal<'idle' \| 'loading' \| 'resolved' \| 'error'>`                                      | Current mutation status: `'idle' \| 'loading' \| 'resolved' \| 'error'`.                                                |
+| `status`                 | `Signal<'idle' \| 'loading' \| 'resolved' \| 'error'>`                                      | Reports `loading` while any invocation is outstanding, then reports the latest settled status.                          |
 | `isLoading`              | `Signal<boolean>`                                                                           | `true` while any accepted invocation is outstanding, including queued `concat` work.                                    |
 | `error`                  | `Signal<E \| null>`                                                                         | Failure of the latest accepted invocation; cleared when a new invocation is accepted.                                   |
 | `invalidationError?`     | `Signal<unknown \| null>` (optional)                                                        | Diagnostic-only post-success cache synchronization failure; never a failed server write, never a submit-handler branch. |
@@ -173,9 +173,9 @@ void this.saveMutation.mutate({name}, {
 });
 ```
 
-`status()` / `value()` describe the latest accepted invocation, not every invocation. For analytics, toasts, closing
-dialogs or navigation that need the submitted arguments, use the Promise or the
-[per-call callbacks](#per-call-outcome-callbacks). `effect()` on `status()` is suitable for view state that does not
+`value()` and `error()` describe the latest accepted invocation. `status()` stays `loading` while any call is
+outstanding. For analytics, toasts, closing dialogs or navigation that need the submitted arguments, use the Promise or
+the [per-call callbacks](#per-call-outcome-callbacks). `effect()` on `status()` is suitable for view state that does not
 need to know which invocation settled. See
 [Reacting to success and failure](query-resource-design-spec.md#reacting-to-success-and-failure) for the shared decision
 and the application-owned localization/accessibility boundary. The compiled mutation starter, the `saveSuccessMessage`
@@ -185,9 +185,9 @@ writes refresh tagged observers automatically; no manual `reload()` or cache-syn
 ### Batch updates when the API has no batch endpoint
 
 `mutateResource` does not batch API calls: one `mutate(args)` call is one accepted invocation and one HTTP request. Its
-`value` / `status` / `error` track the latest accepted invocation only. When the API does not support batching, **each
-selected row needs its own API call**. Use the default `parallel` concurrency, collect outcomes with
-`Promise.allSettled`, and let per-call callbacks record which row actually succeeded or failed:
+`value` and `error` track the latest accepted invocation. `status` stays `loading` while any call is outstanding. When
+the API does not support batching, **each selected row needs its own API call**. Use the default `parallel` concurrency,
+collect outcomes with `Promise.allSettled`, and let per-call callbacks record which row actually succeeded or failed:
 
 ```typescript
 import {signal} from '@angular/core';
@@ -235,9 +235,9 @@ never submitted to the server, so rows are silently skipped. `concat` is valid w
 
 Contract boundaries:
 
-- `status()` / `value()` / `error()` describe the latest accepted invocation, never the batch. Read aggregate progress
-  from `isLoading()` (any accepted invocation outstanding, including queued `concat` work) plus the application's
-  per-row state.
+- `status()` stays `loading` while any call is outstanding. `value()` and `error()` reflect the latest accepted
+  invocation. Read aggregate pending state from `isLoading()` and per-item progress from the application's per-row
+  state.
 - `onSuccess` runs when the server write succeeds even if `invalidateTags` later throws; `invalidationError` is
   diagnostic-only and must not be branched on. Never repeat a successful write to "recover" from invalidation failure.
 - Pass immutable argument snapshots; queued writes can start after the caller mutated its payload.
@@ -304,9 +304,10 @@ Post-success invalidation failures do not reject or reclassify the completed ser
 `mutateResource` always supplies it. A non-null value normally means a mapper bug or a destroyed `QueryClient`, not a
 recoverable user-facing state, so submit handlers must not branch on it and must never repeat a successful write.
 Reporting these failures once through the client's `onDiagnostic` channel is a separate proposal with its own spec and
-approval; no global UI observer or per-call `onInvalidationError` hook is part of this API. In parallel mode,
-value/error/status publication belongs to the latest accepted invocation, regardless of completion order; `isLoading`
-remains true while any accepted invocation is outstanding, including work queued by `concat`.
+approval; no global UI observer or per-call `onInvalidationError` hook is part of this API. In parallel mode, value,
+error, and the final settled status belong to the latest accepted invocation regardless of completion order. `status`
+stays `loading` and `isLoading` remains true while any accepted invocation is outstanding, including work queued by
+`concat`.
 
 ### 3.3 Server Boundary & Argument Snapshots
 
@@ -339,11 +340,12 @@ behavior, not a proposal.
 ### Why this shape
 
 `mutate(args)` returns a Promise and the ref exposes signals, but a success side effect often needs the submitted
-arguments and the exact invocation. `status()` / `value()` describe only the latest accepted invocation; `parallel`
-completes out of order, `exhaust` merges callers into one Promise, and `concat` starts queued work later. A call-site
-callback carries that context without a new reactive subscription. A resource-level `onSuccess` option is rejected for
-the reasons in the [query decision](query-resource-design-spec.md#reacting-to-success-and-failure): no invocation
-context, and it would duplicate `invalidateTags`, already a success-only cache synchronization hook.
+arguments and the exact invocation. `value()` reflects the latest accepted invocation and `status()` represents all
+outstanding work until it settles. The `parallel` policy completes out of order, `exhaust` merges callers into one
+Promise, and `concat` starts queued work later. A call-site callback carries that context without a new reactive
+subscription. A resource-level `onSuccess` option is rejected for the reasons in the
+[query decision](query-resource-design-spec.md#reacting-to-success-and-failure): no invocation context, and it would
+duplicate `invalidateTags`, already a success-only cache synchronization hook.
 
 ### Use cases and acceptance
 

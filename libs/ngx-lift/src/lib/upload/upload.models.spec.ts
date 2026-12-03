@@ -25,10 +25,8 @@ describe('upload public contracts', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   it('keeps the chunk presets and option types stable', () => {
-    const chunk5Mb = 5 * 1024 * 1024;
-    const chunk25Mb = 25 * 1024 * 1024;
-    expectTypeOf(UPLOAD_CHUNK_5MB).toEqualTypeOf<typeof chunk5Mb>();
-    expectTypeOf(UPLOAD_CHUNK_25MB).toEqualTypeOf<typeof chunk25Mb>();
+    expect(UPLOAD_CHUNK_5MB).toBe(5 * 1024 * 1024);
+    expect(UPLOAD_CHUNK_25MB).toBe(25 * 1024 * 1024);
 
     const options: UploadQueueOptions = {
       adapter: {} as UploadAdapter,

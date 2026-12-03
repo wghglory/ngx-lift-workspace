@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {expect, test} from '@playwright/test';
 
 import {expectAccessible} from './support/accessibility';
@@ -299,8 +300,7 @@ test('HttpClient adapter surfaces a stubbed server failure', async ({page}) => {
   await page.goto('/clr-lift/components/upload');
 
   await page.getByTestId('upload-demo-http-transfer').click();
-  await expect(page.getByTestId('upload-demo-http-result')).not.toHaveText('');
-  await expect(page.getByTestId('upload-demo-http-result')).not.toHaveText('success');
+  await expect(page.getByTestId('upload-demo-http-result')).toContainText('500');
 });
 
 test('cancelling an HTTP transfer settles completion with the abort error', async ({page}) => {
@@ -470,18 +470,11 @@ test('an intended modal minimize cannot turn into destructive Close when the upl
 test('validation alert and compact dock preserve the Clarity and Figma visual contracts', async ({page}) => {
   await page.goto('/clr-lift/components/upload');
   const config = page.getByTestId('upload-demo-configuration');
-  const typography = await config.evaluate((element) => {
-    const icon = element.querySelector('.cll-upload__dropzone-icon')!;
-    const title = getComputedStyle(element.querySelector('.cll-upload__dropzone-title')!);
-    const hint = getComputedStyle(element.querySelector('.cll-upload__dropzone-hint')!);
-    return {
-      icon: icon.getBoundingClientRect().width,
-      title: title.fontSize,
-      weight: title.fontWeight,
-      hint: hint.fontSize,
-    };
-  });
-  expect(typography).toEqual({icon: 32, title: '16px', weight: '500', hint: '12px'});
+  const title = config.locator('.cll-upload__dropzone-title');
+  await expect(config.locator('.cll-upload__dropzone-icon')).toHaveCSS('width', '32px');
+  await expect(title).toHaveCSS('font-size', '16px');
+  await expect(title).toHaveCSS('font-weight', '500');
+  await expect(config.locator('.cll-upload__dropzone-hint')).toHaveCSS('font-size', '12px');
   await expect(config.locator('.cll-upload__dropzone-title')).toHaveText('Drag and drop files here');
   await expect(config.getByRole('button', {name: 'Choose files', exact: true})).toBeVisible();
   await expect(config.locator('input[type=file]').first()).toHaveAttribute('aria-label', 'Select files');
@@ -495,7 +488,7 @@ test('validation alert and compact dock preserve the Clarity and Figma visual co
     await clear.evaluate((element) => {
       const baseline = document.createElement('button');
       baseline.className = 'btn btn-link btn-sm';
-      element.parentElement!.appendChild(baseline);
+      element.after(baseline);
       const result = getComputedStyle(element).color === getComputedStyle(baseline).color;
       baseline.remove();
       return result;
@@ -513,8 +506,9 @@ test('validation alert and compact dock preserve the Clarity and Figma visual co
   expect(await compact.evaluate((element) => getComputedStyle(element).textTransform)).not.toBe('uppercase');
   expect(await compact.locator('cds-icon').evaluate((element) => getComputedStyle(element).color)).toBe(expandedColor);
   const geometry = await compact.evaluate((element) => {
-    const slot = element.querySelector('.cll-upload-panel__remaining')!;
-    const text = element.querySelector('.cll-upload-panel__transfer-text')!;
+    const slot = element.querySelector('.cll-upload-panel__remaining');
+    const text = element.querySelector('.cll-upload-panel__transfer-text');
+    if (!slot || !text) throw new Error('Expected compact transfer text and remaining time slot');
     const before = element.getBoundingClientRect().height;
     const original = slot.innerHTML;
     const originalText = text.textContent;
@@ -531,8 +525,10 @@ test('validation alert and compact dock preserve the Clarity and Figma visual co
   expect(geometry.withoutEstimate).toBe(geometry.before);
   const bounds = await compact.boundingBox();
   const track = await compact.locator('.cll-upload-panel__compact-track').boundingBox();
-  expect(bounds!.width).toBeLessThanOrEqual(360);
-  expect(Math.abs(bounds!.y + bounds!.height - track!.y - track!.height)).toBeLessThanOrEqual(2);
+  assert.ok(bounds);
+  assert.ok(track);
+  expect(bounds.width).toBeLessThanOrEqual(360);
+  expect(Math.abs(bounds.y + bounds.height - track.y - track.height)).toBeLessThanOrEqual(2);
 });
 
 test('keeps panel controls usable with doubled root text size @cross-browser-smoke', async ({page}) => {
@@ -556,14 +552,17 @@ test('keeps panel controls usable with doubled root text size @cross-browser-smo
   try {
     const panel = page.locator('.cdk-overlay-container .cll-upload-panel');
     await expect(panel).toBeVisible();
-    const viewport = page.viewportSize()!;
+    const viewport = page.viewportSize();
+    assert.ok(viewport);
     const expanded = await panel.boundingBox();
-    expect(expanded!.x).toBeGreaterThanOrEqual(0);
-    expect(expanded!.x + expanded!.width).toBeLessThanOrEqual(viewport.width);
+    assert.ok(expanded);
+    expect(expanded.x).toBeGreaterThanOrEqual(0);
+    expect(expanded.x + expanded.width).toBeLessThanOrEqual(viewport.width);
     const cancelAll = panel.getByRole('button', {name: 'Cancel all'});
     await expect(cancelAll).toBeVisible();
     const cancelAllBox = await cancelAll.boundingBox();
-    expect(cancelAllBox!.x + cancelAllBox!.width).toBeLessThanOrEqual(viewport.width);
+    assert.ok(cancelAllBox);
+    expect(cancelAllBox.x + cancelAllBox.width).toBeLessThanOrEqual(viewport.width);
     await expect(
       panel.locator('.cll-upload-panel__item').getByRole('button', {name: 'Cancel', exact: true}),
     ).toBeVisible();
@@ -572,8 +571,9 @@ test('keeps panel controls usable with doubled root text size @cross-browser-smo
     const badge = panel.locator('.cll-upload-panel__badge');
     await expect(badge).toBeVisible();
     const compact = await badge.boundingBox();
-    expect(compact!.x).toBeGreaterThanOrEqual(0);
-    expect(compact!.x + compact!.width).toBeLessThanOrEqual(viewport.width);
+    assert.ok(compact);
+    expect(compact.x).toBeGreaterThanOrEqual(0);
+    expect(compact.x + compact.width).toBeLessThanOrEqual(viewport.width);
     await badge.click();
     await expect(panel.getByRole('button', {name: 'Minimize'})).toBeVisible();
   } finally {
@@ -657,7 +657,8 @@ test('initial announcements survive presentation handoff and failure expansion p
   await page.getByTestId('upload-demo-http-transfer').click();
   await pending;
   await expect(live).toContainText('Uploading http-bundle.zip.');
-  expect(await originalLive!.evaluate((element) => element.isConnected)).toBe(true);
+  assert.ok(originalLive);
+  expect(await originalLive.evaluate((element) => element.isConnected)).toBe(true);
   await page.getByTestId('upload-demo-modal-open').click();
   const modal = page.locator('clr-modal').filter({has: page.locator('cll-upload')});
   await expect(live).toHaveText('');
@@ -674,47 +675,48 @@ test('initial announcements survive presentation handoff and failure expansion p
 test('a native-picked root file is not uploaded again in a mixed file and folder drop', async ({page}) => {
   await page.goto('/clr-lift/components/upload');
   const host = page.getByTestId('upload-demo-basic').locator('cll-upload');
-  await host.locator('input[type=file]').first().waitFor();
-  const mixed = await page.evaluateHandle(() => {
-    const input = document.querySelector<HTMLInputElement>('[data-testid="upload-demo-basic"] input[type=file]')!;
-    const chosen = new DataTransfer();
-    chosen.items.add(new File(['bundle'], 'same.zip', {lastModified: 7}));
-    input.files = chosen.files;
-    input.dispatchEvent(new Event('change', {bubbles: true}));
-    const transfer = new DataTransfer();
-    const copy = new File(['bundle'], 'same.zip', {lastModified: 7});
-    const nested = new File(['nested'], 'nested.zip', {lastModified: 7});
-    transfer.items.add(copy);
-    transfer.items.add(nested);
-    const rootEntry = {
-      isFile: true,
-      isDirectory: false,
-      fullPath: '/same.zip',
-      file: (success: (file: File) => void) => success(copy),
-    };
-    const child = {
-      isFile: true,
-      isDirectory: false,
-      fullPath: '/folder/nested.zip',
-      file: (success: (file: File) => void) => success(nested),
-    };
-    const folder = {
-      isFile: false,
-      isDirectory: true,
-      createReader: () => {
-        let read = false;
-        return {
-          readEntries: (success: (entries: unknown[]) => void) => {
-            success(read ? [] : [child]);
-            read = true;
-          },
-        };
-      },
-    };
-    Object.defineProperty(transfer.items[0], 'webkitGetAsEntry', {value: () => rootEntry});
-    Object.defineProperty(transfer.items[1], 'webkitGetAsEntry', {value: () => folder});
-    return transfer;
-  });
+  const mixed = await host
+    .locator('input[type=file]')
+    .first()
+    .evaluateHandle((input: HTMLInputElement) => {
+      const chosen = new DataTransfer();
+      chosen.items.add(new File(['bundle'], 'same.zip', {lastModified: 7}));
+      input.files = chosen.files;
+      input.dispatchEvent(new Event('change', {bubbles: true}));
+      const transfer = new DataTransfer();
+      const copy = new File(['bundle'], 'same.zip', {lastModified: 7});
+      const nested = new File(['nested'], 'nested.zip', {lastModified: 7});
+      transfer.items.add(copy);
+      transfer.items.add(nested);
+      const rootEntry = {
+        isFile: true,
+        isDirectory: false,
+        fullPath: '/same.zip',
+        file: (success: (file: File) => void) => success(copy),
+      };
+      const child = {
+        isFile: true,
+        isDirectory: false,
+        fullPath: '/folder/nested.zip',
+        file: (success: (file: File) => void) => success(nested),
+      };
+      const folder = {
+        isFile: false,
+        isDirectory: true,
+        createReader: () => {
+          let read = false;
+          return {
+            readEntries: (success: (entries: unknown[]) => void) => {
+              success(read ? [] : [child]);
+              read = true;
+            },
+          };
+        },
+      };
+      Object.defineProperty(transfer.items[0], 'webkitGetAsEntry', {value: () => rootEntry});
+      Object.defineProperty(transfer.items[1], 'webkitGetAsEntry', {value: () => folder});
+      return transfer;
+    });
   await host.locator('.cll-upload__dropzone').dispatchEvent('drop', {dataTransfer: mixed});
   await expect(host.locator('.alert-info')).toContainText('same.zip');
   await expect(page.getByTestId('upload-demo-registered')).toContainText('2');

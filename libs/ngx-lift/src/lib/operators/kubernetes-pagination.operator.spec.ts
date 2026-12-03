@@ -32,12 +32,24 @@ describe('aggregatePaginatedKubernetesResources', () => {
   const page = (token = '', count = 1): KubernetesList<KubernetesObject> => ({
     apiVersion: 'v1',
     kind: 'List',
-    metadata: {continue: token},
+    metadata: {continue: token, resourceVersion: '1'},
     items: Array.from({length: count}, (_, index) => ({
       apiVersion: 'v1',
       kind: 'Pod',
       metadata: {name: String(index)},
     })),
+  });
+
+  it('completes thousands of synchronously cached pages in order', async () => {
+    let index = 0;
+    vi.spyOn(httpClient, 'get').mockImplementation(() => {
+      const next = ++index;
+      const result = page(next < 2000 ? String(next) : '');
+      result.items[0].metadata.name = String(next);
+      return of(result);
+    });
+    const result = await firstValueFrom(fetchPaginatedKubernetesResources(httpClient, '/items'));
+    expect(result.items.map((item) => item.metadata.name)).toEqual(Array.from({length: 2000}, (_, i) => String(i + 1)));
   });
 
   it.each([

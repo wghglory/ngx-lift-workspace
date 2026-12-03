@@ -81,13 +81,12 @@ describe('filesFromEntries', () => {
   it('normalizes a root-level mixed-drop path to match native selection identity', async () => {
     const original = new File(['payload'], 'bundle.zip', {lastModified: 7});
     const dropped = new File(['payload'], 'bundle.zip', {lastModified: 7});
-    const [file] = await filesFromEntries([
-      {
-        ...fileEntry('bundle.zip'),
-        fullPath: '/bundle.zip',
-        file: (success: FileCallback) => success(dropped),
-      },
-    ]);
+    const entry: FileSystemFileEntry = {
+      ...fileEntry('bundle.zip'),
+      fullPath: '/bundle.zip',
+      file: (success) => success(dropped),
+    };
+    const [file] = await filesFromEntries([entry]);
     expect(relativeFilePath(file)).toBe(relativeFilePath(original));
     expect(relativeFilePath(file)).toBe('');
   });

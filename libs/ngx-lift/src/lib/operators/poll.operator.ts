@@ -79,9 +79,12 @@ import {isPromise} from '../utils/is-promise.util';
  * });
  * ```
  */
-export function poll<Data>(options: {
+// paramsBuilder exists, forceRefresh output is the paramsBuilder params' input
+export function poll<Data, Input, Params = Input>(options: {
   interval: number;
-  pollingFn: () => Observable<Data> | Promise<Data> | Data;
+  pollingFn: (params: Params) => Observable<Data> | Promise<Data> | Data;
+  forceRefresh: Observable<Input> | Signal<Input>;
+  paramsBuilder: (input: Input | undefined) => Params;
   initialValue?: AsyncState<Data>;
   delay?: number;
 }): Observable<AsyncState<Data>>;
@@ -95,12 +98,9 @@ export function poll<Data, Input>(options: {
   delay?: number;
 }): Observable<AsyncState<Data>>;
 
-// paramsBuilder exists, forceRefresh output is the paramsBuilder params' input
-export function poll<Data, Input, Params = Input>(options: {
+export function poll<Data>(options: {
   interval: number;
-  pollingFn: (params: Params) => Observable<Data> | Promise<Data> | Data;
-  forceRefresh: Observable<Input> | Signal<Input>;
-  paramsBuilder: (input: Input | undefined) => Params;
+  pollingFn: () => Observable<Data> | Promise<Data> | Data;
   initialValue?: AsyncState<Data>;
   delay?: number;
 }): Observable<AsyncState<Data>>;

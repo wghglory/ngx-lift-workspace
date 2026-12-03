@@ -36,6 +36,8 @@ package publication remain separate gates. Keep this index at its original path 
 - **Upload component state:** the exposed `disabledState` member is now a read-only `Signal<boolean>`, combining the
   disabled input and CVA state. Consumers writing `disabledState.set()` must use the disabled input or form control API.
   Component input/output names and the chosen-file value contract remain unchanged.
+- **PR #270 upload history:** `UploadPanelManager.transferItems()` retains cleared successes for the duration of the
+  batch. Changing this public history contract to retain less data requires a separate compatibility decision.
 
 These are not all strictly non-breaking fixes. The two public type corrections and any direct dependence on changed
 validator/state identities require migration review before release. The prior 21.x SemVer exception in
