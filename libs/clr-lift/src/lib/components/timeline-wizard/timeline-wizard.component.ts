@@ -1,5 +1,4 @@
 import {AsyncPipe} from '@angular/common';
-import {HttpErrorResponse} from '@angular/common/http';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -19,15 +18,18 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ClarityModule, ClrTimelineStepState} from '@clr/angular';
 import {createAsyncState, isEqual} from 'ngx-lift';
 import {
+  catchError,
   debounceTime,
   distinctUntilChanged,
   last,
+  of,
   shareReplay,
   Subject,
   Subscription,
   switchMap,
   takeWhile,
   tap,
+  throwError,
 } from 'rxjs';
 
 import {TranslatePipe} from '../../pipes/translate.pipe';
@@ -99,7 +101,7 @@ export class TimelineWizardComponent implements AfterViewInit {
     switchMap(() => {
       const currentRef = this.currentComponentRef;
       if (!currentRef) {
-        throw new Error('Current component reference is not available');
+        return throwError(() => new Error('Current component reference is not available'));
       }
       const service = this.timelineWizardService;
       const stepIndex = service.currentStepIndex;
@@ -127,6 +129,13 @@ export class TimelineWizardComponent implements AfterViewInit {
           },
         }),
       );
+    }),
+    // Step errors are settled inside `createAsyncState`; this guard keeps the outer stream alive
+    // for unexpected faults (e.g. a missing component reference) so the AsyncPipe subscription
+    // on the Next button never dies. The error is surfaced on the timeline step instead.
+    catchError((err) => {
+      this.setStepAsError(err);
+      return of({status: 'error' as const, isLoading: false, error: err, data: null});
     }),
     takeUntilDestroyed(this.destroyRef),
     shareReplay({bufferSize: 1, refCount: true}),
@@ -263,15 +272,25 @@ export class TimelineWizardComponent implements AfterViewInit {
       // Accessing DOM elements using this.container.get() can be expensive in terms of performance, especially if the DOM is large or complex.
       // const currentElement = this.container.get(this.currentStepIndex + 1) as EmbeddedViewRef<TimelineBaseComponent>;
       // const prevElement = this.container.get(this.currentStepIndex) as EmbeddedViewRef<TimelineBaseComponent>;
-      const currentElement = this.componentRefMap[this.timelineWizardService.currentStepIndex + 1]
-        .hostView as EmbeddedViewRef<TimelineBaseComponent>;
-      const prevElement = this.componentRefMap[this.timelineWizardService.currentStepIndex]
-        .hostView as EmbeddedViewRef<TimelineBaseComponent>;
-
-      currentElement.rootNodes[0].style.display = 'none';
-      prevElement.rootNodes[0].style.display = 'block';
+      this.setStepDisplay(
+        this.componentRefMap[this.timelineWizardService.currentStepIndex + 1]?.hostView as
+          EmbeddedViewRef<TimelineBaseComponent> | undefined,
+        'none',
+      );
+      this.setStepDisplay(
+        this.componentRefMap[this.timelineWizardService.currentStepIndex]?.hostView as
+          EmbeddedViewRef<TimelineBaseComponent> | undefined,
+        'block',
+      );
     } else {
       this.renderComponent();
+    }
+  }
+
+  /** Live mode toggles step visibility; a step component may render multiple root nodes. */
+  private setStepDisplay(view: EmbeddedViewRef<TimelineBaseComponent> | undefined, display: string): void {
+    for (const node of view?.rootNodes ?? []) {
+      if (node instanceof HTMLElement) node.style.display = display;
     }
   }
 
@@ -347,15 +366,22 @@ export class TimelineWizardComponent implements AfterViewInit {
 
   /**
    * set current step error
-   * @param err
+   * @param err transport faults (`HttpErrorResponse`, since `HttpResponseBase` extends `Error`) and
+   * any unexpected stream fault
    */
-  private setStepAsError(err: HttpErrorResponse) {
+  private setStepAsError(err: unknown) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : typeof err === 'object' && err !== null && 'message' in err
+          ? String((err as {message: unknown}).message)
+          : String(err);
     this.timelineWizardService.steps = this.timelineWizardService.steps.map((step, index) => {
       if (index === this.timelineWizardService.currentStepIndex) {
         return {
           ...step,
           state: ClrTimelineStepState.ERROR,
-          description: err.message,
+          description: message,
         };
       } else {
         return step;
@@ -425,16 +451,17 @@ export class TimelineWizardComponent implements AfterViewInit {
       //  Accessing DOM elements using this.container.get() can be expensive in terms of performance, especially if the DOM is large or complex.
       // const nextElement = this.container.get(this.currentStepIndex) as EmbeddedViewRef<TimelineBaseComponent>;
       // const currentElement = this.container.get(this.currentStepIndex - 1) as EmbeddedViewRef<TimelineBaseComponent>;
-      const nextElement = this.componentRefMap[this.timelineWizardService.currentStepIndex]
-        ?.hostView as EmbeddedViewRef<TimelineBaseComponent>;
-      const currentElement = this.componentRefMap[this.timelineWizardService.currentStepIndex - 1]
-        .hostView as EmbeddedViewRef<TimelineBaseComponent>;
+      this.setStepDisplay(
+        this.componentRefMap[this.timelineWizardService.currentStepIndex - 1]?.hostView as
+          EmbeddedViewRef<TimelineBaseComponent> | undefined,
+        'none',
+      );
 
-      currentElement.rootNodes[0].style.display = 'none';
-
-      if (nextElement) {
+      const nextView = this.componentRefMap[this.timelineWizardService.currentStepIndex]?.hostView as
+        EmbeddedViewRef<TimelineBaseComponent> | undefined;
+      if (nextView) {
         // Next element exists, no need to create component
-        nextElement.rootNodes[0].style.display = 'block';
+        this.setStepDisplay(nextView, 'block');
       } else {
         // Next button click will create a new component
         this.renderComponent();

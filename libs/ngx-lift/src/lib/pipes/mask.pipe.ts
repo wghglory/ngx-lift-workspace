@@ -53,14 +53,13 @@ export class MaskPipe implements PipeTransform {
    * @returns The masked string, or the original string if masking is disabled or the string is too short
    */
   transform(value: string, options: MaskOptions = {}): string {
-    const {unmaskedPrefixLength = unmaskNumber, unmaskedSuffixLength = unmaskNumber, masked = true} = options;
+    const rawPrefixLength = options.unmaskedPrefixLength ?? unmaskNumber;
+    const rawSuffixLength = options.unmaskedSuffixLength ?? unmaskNumber;
+    // Clamp negative lengths to 0 so a bad config can never leak the unmasked value.
+    const unmaskedPrefixLength = Math.max(0, rawPrefixLength);
+    const unmaskedSuffixLength = Math.max(0, rawSuffixLength);
 
-    if (
-      value.length <= unmaskedPrefixLength + unmaskedSuffixLength ||
-      unmaskedPrefixLength < 0 ||
-      unmaskedSuffixLength < 0 ||
-      !masked
-    ) {
+    if (value.length <= unmaskedPrefixLength + unmaskedSuffixLength || !(options.masked ?? true)) {
       return value;
     }
 

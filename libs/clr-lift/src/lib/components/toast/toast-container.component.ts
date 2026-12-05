@@ -1,5 +1,4 @@
-import {CommonModule} from '@angular/common';
-import {ChangeDetectionStrategy, Component, HostBinding, inject, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, HostBinding, inject, input} from '@angular/core';
 
 import {ToastComponent} from './toast.component';
 import {ToastService} from './toast.service';
@@ -10,16 +9,20 @@ import {Toast} from './toast.type';
   templateUrl: './toast-container.component.html',
   styleUrls: ['./toast-container.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ToastComponent, CommonModule],
+  imports: [ToastComponent],
 })
 export class ToastContainerComponent {
   private toastService = inject(ToastService);
 
-  timeoutSeconds = input(6); // If container doesn't provide timeoutSeconds, default to TIMEOUT_SECONDS
+  timeoutSeconds = input(6); // auto close in 6s unless the toast provides its own timeout
   manualClosable = input(true); // close icon shows if true, use can click it. Otherwise auto close, no manual close
   topOffset = input(0);
 
-  toasts$ = this.toastService.toasts$;
+  readonly toasts = this.toastService.toasts;
+  protected readonly announcements = computed(() => {
+    const latest = this.toastService.latestAnnouncement();
+    return latest ? [latest] : [];
+  });
 
   @HostBinding('style.top')
   @HostBinding('style.--toast-top')

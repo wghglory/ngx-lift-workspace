@@ -1,5 +1,14 @@
+<!-- Persistent live region: dynamically inserted live regions are unreliably announced,
+     so the container owns a single region that exists before any toast is created.
+     Intentionally `aria-live` without `role="status"`: a status role here would collide with
+     page-level `getByRole('status')` queries in consumer test suites. -->
+<div class="sr-only" aria-live="polite" aria-atomic="true">
+  @for (announcement of announcements(); track announcement.id) {
+    <span>{{ announcement.title }} {{ announcement.description }}</span>
+  }
+</div>
 <div class="toast-container">
-  @for (toast of toasts$ | async; track toast.id) {
+  @for (toast of toasts(); track toast.id) {
     <cll-toast
       [toastType]="toast.toastType"
       [manualClosable]="toast.manualClosable ?? manualClosable()"

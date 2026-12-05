@@ -112,6 +112,11 @@ See the [working demo](https://ngx-lift.vercel.app/clr-lift/components/breadcrum
 npm install clr-lift ngx-lift @clr/angular @clr/ui
 ```
 
+> **SSR note:** **clr-lift does not support server-side rendering at this moment.** It builds on `@clr/angular` (which
+> upstream Clarity does not ship with SSR support either — see
+> [ng-clarity#984](https://github.com/vmware-clarity/ng-clarity/issues/984)) and accesses browser globals directly. Use
+> it in client-side rendered applications only.
+
 ### 2. Add Clarity Styles
 
 ```scss

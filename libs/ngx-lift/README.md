@@ -153,6 +153,14 @@ removes the temporary anchor, and does not confirm that the browser saved the fi
 
 - **Angular**: >= 21.0.0
 - **RxJS**: >= 7.8.0
+- **Environment**: browser (client-side rendering) only — **SSR is not supported at this moment**
+
+## Server-side rendering (SSR)
+
+**ngx-lift does not support SSR at this moment.** Services and utilities access browser globals (`window`, `document`)
+directly and are not hardened for Node execution. Use the library in client-side rendered applications only; if your app
+renders on the server, import and use these utilities inside browser-only code paths (for example guarded by
+`isPlatformBrowser()`).
 
 ## Installation
 

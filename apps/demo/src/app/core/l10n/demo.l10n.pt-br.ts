@@ -2389,6 +2389,11 @@ export const ptBRTranslations: Record<string, string> = {
   'grid.firstName': 'Primeiro nome',
   'grid.lastName': 'Sobrenome',
   'grid.email': 'E-mail',
+  'grid.gender': 'Gênero',
+  'grid.noDataFound': 'Nenhum dado encontrado',
+  'organizationExample.dtoIdOnly': 'Somente ID',
+  'organizationExample.dtoReference': 'Referência',
+  'organizationExample.dtoFullEntity': 'Entidade completa',
   'home.claritySetup':
     'Para aconselhamento sobre a constituição do Sistema de Design Clarity em seu projeto, consulte o',
   'home.clarityDocumentation': 'Documentação sobre Sistema de Design Clarity',

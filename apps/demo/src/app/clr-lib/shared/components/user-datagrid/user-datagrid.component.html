@@ -61,9 +61,9 @@ Another approach:
     <clr-dg-column [clrDgField]="'firstName'">{{ 'grid.firstName' | translate }}</clr-dg-column>
     <clr-dg-column [clrDgField]="'lastName'">{{ 'grid.lastName' | translate }}</clr-dg-column>
     <clr-dg-column [clrDgField]="'email'">{{ 'grid.email' | translate }}</clr-dg-column>
-    <clr-dg-column [clrDgField]="'gender'">Gender</clr-dg-column>
+    <clr-dg-column [clrDgField]="'gender'">{{ 'grid.gender' | translate }}</clr-dg-column>
 
-    <clr-dg-placeholder>No data found</clr-dg-placeholder>
+    <clr-dg-placeholder>{{ 'grid.noDataFound' | translate }}</clr-dg-placeholder>
 
     @for (user of vm.usersState?.data?.results; track user.id.value) {
       <clr-dg-row [clrDgItem]="user">

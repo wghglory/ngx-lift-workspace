@@ -7,7 +7,7 @@
 [![CI](https://github.com/wghglory/ngx-lift-workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/wghglory/ngx-lift-workspace/actions/workflows/ci.yml)
 [![Live Demo on Vercel](https://img.shields.io/badge/Live_Demo-Vercel-black?logo=vercel)](https://ngx-lift.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Angular](https://img.shields.io/badge/Angular-21.2.17-red.svg)](https://angular.io)
+[![Angular](https://img.shields.io/badge/Angular-21.2.25-red.svg)](https://angular.io)
 [![ngx-lift npm version](https://img.shields.io/npm/v/ngx-lift.svg?label=ngx-lift&logo=npm)](https://www.npmjs.com/package/ngx-lift)
 [![clr-lift npm version](https://img.shields.io/npm/v/clr-lift.svg?label=clr-lift&logo=npm)](https://www.npmjs.com/package/clr-lift)
 
@@ -71,6 +71,9 @@ npm install ngx-lift
 npm install clr-lift @clr/angular ngx-lift
 ```
 
+> **SSR note:** both libraries target client-side rendering only — **server-side rendering is not supported at this
+> moment** (upstream Clarity `@clr/angular` does not support SSR either). See the library READMEs for details.
+
 ### Use in Your Project
 
 ```typescript
@@ -108,7 +111,7 @@ project better.
 
 1. **Fork the repository** and clone it locally
 2. **Create a feature branch** (`git checkout -b feature/amazing-feature`)
-3. **Make your changes** following our [coding standards](.cursor/rules)
+3. **Make your changes** following our [coding standards](.agents/rules/README.md)
 4. **Write/update tests** to ensure your changes work correctly
 5. **Commit your changes** using [Conventional Commits](https://www.conventionalcommits.org/)
 6. **Push to your fork** (`git push origin feature/amazing-feature`)

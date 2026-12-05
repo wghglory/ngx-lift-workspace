@@ -1,5 +1,4 @@
-import {Injectable} from '@angular/core';
-import {BehaviorSubject, map} from 'rxjs';
+import {Injectable, signal} from '@angular/core';
 
 import {CreatedToast, Toast} from './toast.type';
 
@@ -14,19 +13,16 @@ import {CreatedToast, Toast} from './toast.type';
   providedIn: 'root',
 })
 export class ToastService {
-  private toastsBS = new BehaviorSubject<CreatedToast[]>([]);
-
   /**
-   * Observable stream of all active toast notifications.
-   * Emits an array of CreatedToast objects whenever the toast list changes.
+   * All active toast notifications; emits a new array whenever the toast list changes.
+   * The service owns every mutation, so the signal is shared directly.
    */
-  toasts$ = this.toastsBS.asObservable().pipe(
-    map((toasts) => {
-      return toasts.map((toast) => ({
-        ...toast,
-      }));
-    }),
-  );
+  readonly toasts = signal<CreatedToast[]>([]);
+
+  private readonly announcement = signal<Pick<CreatedToast, 'id' | 'title' | 'description'> | null>(null);
+
+  /** @internal The latest addition stays independent of toast dismissals. */
+  readonly latestAnnouncement = this.announcement.asReadonly();
 
   /**
    * Adds a new toast notification to the toast list.
@@ -44,11 +40,7 @@ export class ToastService {
    * ```
    */
   addToast(toast: Toast) {
-    const newToast = this.createToast(toast);
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push(toast);
   }
 
   /**
@@ -58,11 +50,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   success(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'success'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'success'});
   }
 
   /**
@@ -72,11 +60,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   warning(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'warning'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'warning'});
   }
 
   /**
@@ -86,11 +70,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   info(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'info'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'info'});
   }
 
   /**
@@ -100,11 +80,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   error(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'error'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'error'});
   }
 
   /**
@@ -113,10 +89,10 @@ export class ToastService {
    * @param id - The unique symbol identifier of the toast to delete.
    */
   deleteToast(id: symbol) {
-    const toast = this.toastsBS.value.find((toast) => toast.id === id);
+    const toast = this.toasts().find((toast) => toast.id === id);
 
     if (toast) {
-      this.toastsBS.next(this.toastsBS.value.filter((toast) => toast.id !== id));
+      this.toasts.update((list) => list.filter((toast) => toast.id !== id));
     }
   }
 
@@ -124,7 +100,16 @@ export class ToastService {
    * Clears all toast notifications.
    */
   clearToasts() {
-    this.toastsBS.next([]);
+    this.toasts.set([]);
+  }
+
+  /** Creates the toast, prepends it to the list, and returns the stored instance. */
+  private push(toast: Toast): CreatedToast {
+    const newToast = this.createToast(toast);
+    this.toasts.update((list) => [newToast, ...list]);
+    const {id, title, description} = newToast;
+    this.announcement.set({id, title, description});
+    return newToast;
   }
 
   /**
