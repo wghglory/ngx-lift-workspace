@@ -14,9 +14,9 @@ recorded for the affected releases.
   `closedChange` output it previously double-fired alongside. Template bindings `[(closed)]` and `(closedChange)` are
   unchanged; TypeScript consumers subscribing programmatically should subscribe on `component.closed` (the `ModelSignal`
   exposes the emitter) instead of the removed `closedChange` property.
-- `ToastService` exposes its notification list as the read-only `toasts` signal instead of the `toasts$` observable, and
-  the toast container reads that signal directly. Consumers rendering toasts from `toasts$` should switch to `toasts()`
-  (template: `@for (toast of service.toasts(); ...)`).
+- `ToastService` exposes its notification list as the `toasts` signal instead of the `toasts$` observable, and the toast
+  container reads that signal directly. Consumers rendering toasts from `toasts$` should switch to `toasts()` (template:
+  `@for (toast of service.toasts(); ...)`).
 
 ### Fixed
 

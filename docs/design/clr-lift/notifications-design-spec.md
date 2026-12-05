@@ -101,10 +101,10 @@ interpolation does not perform HTML escaping. Do not pass arbitrary API error te
 Click delegation is scoped to the current alert, handles nested targets and leaves callbacks outside the HTML string. An
 added content string is a translation snapshot; changing language does not retranslate an existing service entry.
 
-ToastService exposes the notification list as a read-only `Signal`; its container owns rendering/removal. ToastComponent
-defaults to 6-second timeout, with nonpositive timeout disabling auto-close. It defers expiry by another full timeout
-while its interaction flag is set. `closed` distinguishes manual close (`true`) from timer (`false`); destruction
-cancels its timer.
+ToastService exposes the notification list as a `Signal`; its container owns rendering/removal. ToastComponent defaults
+to 6-second timeout, with nonpositive timeout disabling auto-close. It defers expiry by another full timeout while its
+interaction flag is set. `closed` distinguishes manual close (`true`) from timer (`false`); destruction cancels its
+timer.
 
 ## Clarity, accessibility, and localization
 

@@ -13,13 +13,11 @@ import {CreatedToast, Toast} from './toast.type';
   providedIn: 'root',
 })
 export class ToastService {
-  private readonly toastsState = signal<CreatedToast[]>([]);
-
   /**
-   * Signal of all active toast notifications.
-   * Emits a new array of CreatedToast objects whenever the toast list changes.
+   * All active toast notifications; emits a new array whenever the toast list changes.
+   * The service owns every mutation, so the signal is shared directly.
    */
-  readonly toasts = this.toastsState.asReadonly();
+  readonly toasts = signal<CreatedToast[]>([]);
 
   /**
    * Adds a new toast notification to the toast list.
@@ -86,10 +84,10 @@ export class ToastService {
    * @param id - The unique symbol identifier of the toast to delete.
    */
   deleteToast(id: symbol) {
-    const toast = this.toastsState().find((toast) => toast.id === id);
+    const toast = this.toasts().find((toast) => toast.id === id);
 
     if (toast) {
-      this.toastsState.update((list) => list.filter((toast) => toast.id !== id));
+      this.toasts.update((list) => list.filter((toast) => toast.id !== id));
     }
   }
 
@@ -97,13 +95,13 @@ export class ToastService {
    * Clears all toast notifications.
    */
   clearToasts() {
-    this.toastsState.set([]);
+    this.toasts.set([]);
   }
 
   /** Creates the toast, prepends it to the list, and returns the stored instance. */
   private push(toast: Toast): CreatedToast {
     const newToast = this.createToast(toast);
-    this.toastsState.update((list) => [newToast, ...list]);
+    this.toasts.update((list) => [newToast, ...list]);
     return newToast;
   }
 

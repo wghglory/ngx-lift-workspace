@@ -7,7 +7,6 @@ import {
   ElementRef,
   inject,
   input,
-  NgZone,
   output,
 } from '@angular/core';
 import {ClarityIcons, timesIcon} from '@clr/angular/icon';
@@ -40,7 +39,6 @@ ClarityIcons.addIcons(timesIcon);
 export class ToastComponent implements AfterViewInit {
   private element = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyRef = inject(DestroyRef);
-  private ngZone = inject(NgZone);
   private translationService = inject(ClrLiftI18nService);
 
   toastType = input<ToastType>('info');
@@ -101,21 +99,18 @@ export class ToastComponent implements AfterViewInit {
     this.clearAutoCloseTimer();
     if (timeoutSeconds <= 0) return;
     // Time-based scheduling needs a timer primitive, not state: a signal cannot fire after N
-    // seconds, so the deadline stays a `setTimeout` while all reactive state around it
-    // (`timeoutSeconds`, close emission) flows through signals and outputs.
-    this.autoCloseTimer = this.ngZone.runOutsideAngular(() =>
-      setTimeout(
-        () => {
-          this.ngZone.run(() => {
-            if (this.disableAutoClose) {
-              this.scheduleAutoClose(timeoutSeconds);
-              return;
-            }
-            this.close();
-          });
-        },
-        timeoutSeconds * multiply(1000),
-      ),
+    // seconds, so the deadline stays a plain `setTimeout` while all reactive state around it
+    // (`timeoutSeconds` input, close output) flows through signals. Under zoneless change
+    // detection no zone wrapping is needed.
+    this.autoCloseTimer = setTimeout(
+      () => {
+        if (this.disableAutoClose) {
+          this.scheduleAutoClose(timeoutSeconds);
+          return;
+        }
+        this.close();
+      },
+      timeoutSeconds * multiply(1000),
     );
   }
 
