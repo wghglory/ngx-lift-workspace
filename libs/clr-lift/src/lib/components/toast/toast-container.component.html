@@ -3,8 +3,8 @@
      Intentionally `aria-live` without `role="status"`: a status role here would collide with
      page-level `getByRole('status')` queries in consumer test suites. -->
 <div class="sr-only" aria-live="polite" aria-atomic="true">
-  @if (toasts()[0]; as latest) {
-    {{ latest.title }} {{ latest.description }}
+  @for (announcement of announcements(); track announcement.id) {
+    <span>{{ announcement.title }} {{ announcement.description }}</span>
   }
 </div>
 <div class="toast-container">

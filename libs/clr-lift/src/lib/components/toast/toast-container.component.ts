@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, HostBinding, inject, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, HostBinding, inject, input} from '@angular/core';
 
 import {ToastComponent} from './toast.component';
 import {ToastService} from './toast.service';
@@ -19,6 +19,10 @@ export class ToastContainerComponent {
   topOffset = input(0);
 
   readonly toasts = this.toastService.toasts;
+  protected readonly announcements = computed(() => {
+    const latest = this.toastService.latestAnnouncement();
+    return latest ? [latest] : [];
+  });
 
   @HostBinding('style.top')
   @HostBinding('style.--toast-top')

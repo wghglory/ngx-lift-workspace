@@ -19,6 +19,11 @@ export class ToastService {
    */
   readonly toasts = signal<CreatedToast[]>([]);
 
+  private readonly announcement = signal<Pick<CreatedToast, 'id' | 'title' | 'description'> | null>(null);
+
+  /** @internal The latest addition stays independent of toast dismissals. */
+  readonly latestAnnouncement = this.announcement.asReadonly();
+
   /**
    * Adds a new toast notification to the toast list.
    *
@@ -102,6 +107,8 @@ export class ToastService {
   private push(toast: Toast): CreatedToast {
     const newToast = this.createToast(toast);
     this.toasts.update((list) => [newToast, ...list]);
+    const {id, title, description} = newToast;
+    this.announcement.set({id, title, description});
     return newToast;
   }
 
