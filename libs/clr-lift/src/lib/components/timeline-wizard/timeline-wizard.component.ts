@@ -1,5 +1,4 @@
 import {AsyncPipe} from '@angular/common';
-import {HttpErrorResponse} from '@angular/common/http';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -135,7 +134,7 @@ export class TimelineWizardComponent implements AfterViewInit {
     // for unexpected faults (e.g. a missing component reference) so the AsyncPipe subscription
     // on the Next button never dies. The error is surfaced on the timeline step instead.
     catchError((err) => {
-      this.setStepAsError(err as HttpErrorResponse);
+      this.setStepAsError(err);
       return of({status: 'error' as const, isLoading: false, error: err, data: null});
     }),
     takeUntilDestroyed(this.destroyRef),
@@ -367,15 +366,22 @@ export class TimelineWizardComponent implements AfterViewInit {
 
   /**
    * set current step error
-   * @param err
+   * @param err transport faults (`HttpErrorResponse`, since `HttpResponseBase` extends `Error`) and
+   * any unexpected stream fault
    */
-  private setStepAsError(err: HttpErrorResponse) {
+  private setStepAsError(err: unknown) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : typeof err === 'object' && err !== null && 'message' in err
+          ? String((err as {message: unknown}).message)
+          : String(err);
     this.timelineWizardService.steps = this.timelineWizardService.steps.map((step, index) => {
       if (index === this.timelineWizardService.currentStepIndex) {
         return {
           ...step,
           state: ClrTimelineStepState.ERROR,
-          description: err.message,
+          description: message,
         };
       } else {
         return step;

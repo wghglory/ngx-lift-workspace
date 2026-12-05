@@ -364,10 +364,9 @@ export class UploadQueueService {
         if (!runtime) {
           // Invariant violation: settle the item visibly instead of throwing, so the error
           // never surfaces as an unhandled rejection outside Angular's error handling.
-          this.patch(next.id, {
-            status: 'error',
-            error: toUploadError(new Error(`Missing runtime for queued upload ${next.id}`), 'initiate'),
-          });
+          const error = toUploadError(new Error(`Missing runtime for queued upload ${next.id}`), 'initiate');
+          if (isDevMode()) console.error('[ngx-lift upload] missing runtime for queued upload', next.id);
+          this.patch(next.id, {status: 'error', error});
           continue;
         }
         await this.process(runtime);

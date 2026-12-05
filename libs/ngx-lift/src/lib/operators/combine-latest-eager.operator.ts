@@ -57,7 +57,8 @@ export function combineLatestEager<T>(
     } else {
       // Subjects without a current value get `startWith(null)`; BehaviorSubject and
       // ReplaySubject already emit a value synchronously on subscribe, so seeding them
-      // with `null` would produce a spurious emission.
+      // with `null` would produce a spurious emission. Other buffered subject types still
+      // receive `startWith(null)`.
       const seedsOwnValue = observable instanceof BehaviorSubject || observable instanceof ReplaySubject;
       return !seedsOwnValue && observable instanceof Subject ? observable.pipe(startWith(null)) : observable;
     }

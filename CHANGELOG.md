@@ -10,6 +10,10 @@ recorded for the affected releases.
 
 - `clr-lift` requires `ngx-lift >=21.7.0` for the upload exports used by its main entry point. Install that peer before
   upgrading `clr-lift`.
+- `cll-alert` no longer declares a separate `closedChange` output; `closed` is a `model()`, whose built-in
+  `closedChange` output it previously double-fired alongside. Template bindings `[(closed)]` and `(closedChange)` are
+  unchanged; TypeScript consumers subscribing programmatically should subscribe on `component.closed` (the `ModelSignal`
+  exposes the emitter) instead of the removed `closedChange` property.
 
 ### Fixed
 
