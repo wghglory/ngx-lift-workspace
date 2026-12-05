@@ -216,6 +216,7 @@ import {AlertComponent} from 'clr-lift';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AlertComponent],
   templateUrl: './example.html',
+  styleUrl: './example.scss',
 })
 export class AlertWrappingExampleComponent {
   readonly wrappingExampleUrl =
