@@ -1315,6 +1315,8 @@ export const enTranslations = {
   'alert.outputClosedChange': 'Emits a boolean. true after the user closes the alert, false after it is reopened.',
   'alert.contentProjectionDesc':
     'The component supports ng-content projection for complex HTML structures and Angular components.',
+  'alert.wrappingTitle': 'Text wrapping',
+  'alert.wrappingSentence': 'Check your network connection and try downloading the report again.',
   'alert.example7': 'Example 7: Closable Alert',
   'alert.example7Desc':
     'Use the closable input to show a close button so users can dismiss the alert. Bind [(closed)] to control or observe the open/closed state.',

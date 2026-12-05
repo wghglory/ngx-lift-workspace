@@ -29,3 +29,15 @@ test('keeps words intact and wraps long URLs in a narrow alert', async ({page}) 
 
   expect(layout).toEqual({wordLineCount: 1, urlOverflows: false});
 });
+
+test('shows three wrapping examples that fit within their demo alerts', async ({page}) => {
+  await page.goto('/clr-lift/components/alert');
+
+  const examples = page.getByRole('region', {name: 'Text wrapping'}).getByRole('alert');
+  await expect(examples).toHaveCount(3);
+
+  const overflowingMessages = await examples.evaluateAll(
+    (messages) => messages.filter((message) => message.scrollWidth > message.clientWidth).length,
+  );
+  expect(overflowingMessages).toBe(0);
+});

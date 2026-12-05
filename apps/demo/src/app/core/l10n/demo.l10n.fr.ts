@@ -1361,6 +1361,8 @@ export const frTranslations: Record<string, string> = {
   'alert.inputClosed':
     'État ouvert/fermé contrôlé. false affiche l’alerte ; true la retire. Prend en charge la liaison bidirectionnelle [(closed)].',
   'alert.outputClosedChange': 'Émet un booléen. true après la fermeture par l’utilisateur, false après la réouverture.',
+  'alert.wrappingTitle': 'Retour à la ligne',
+  'alert.wrappingSentence': 'Vérifiez votre connexion réseau et essayez de télécharger à nouveau le rapport.',
   'alert.example7': 'Exemple 7 : Alerte fermable',
   'alert.example7Desc':
     "Utilisez l'entrée closable pour afficher un bouton de fermeture permettant à l'utilisateur de rejeter l'alerte. Liez [(closed)] pour contrôler ou observer l'état ouvert/fermé.",

@@ -34,6 +34,10 @@ export class AlertDemoComponent {
     error: {message: 'angular http error response'},
   });
 
+  readonly wrappingExampleUrl =
+    'https://example.com/reports/quarterlyNetworkConnectivityDiagnosticReportWithHistoricalPerformanceData';
+  readonly wrappingExampleId = '7f03c2b1d89e47f6a020b5db4cd532158e9349ea00684e26b887f770dad04bbb';
+
   alertInputs = computed<ApiProperty[]>(() => {
     this.translationService.currentLanguage();
     return [

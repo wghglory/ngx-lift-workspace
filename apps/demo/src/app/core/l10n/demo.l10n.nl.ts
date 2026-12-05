@@ -1348,6 +1348,8 @@ export const nlTranslations: Record<string, string> = {
     'Gecontroleerde open/dicht-status. false toont de melding; true verwijdert deze. Ondersteunt de [(closed)]-tweeweg-binding.',
   'alert.outputClosedChange':
     'Geeft een boolean uit. true nadat de gebruiker de melding sluit, false nadat deze opnieuw is geopend.',
+  'alert.wrappingTitle': 'Tekstomloop',
+  'alert.wrappingSentence': 'Controleer je netwerkverbinding en probeer het rapport opnieuw te downloaden.',
   'alert.example7': 'Voorbeeld 7: Sluitbare waarschuwing',
   'alert.example7Desc':
     'Gebruik de closable-invoer om een sluitknop weer te geven zodat gebruikers de waarschuwing kunnen sluiten. Bind [(closed)] om de geopende/gesloten status te controleren of te observeren.',

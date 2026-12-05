@@ -1224,6 +1224,8 @@ export const zhTWTranslations: Record<string, string> = {
   'alert.inputClosed': '受控的開/關狀態。false 顯示提示，true 移除提示。支援 [(closed)] 雙向繫結。',
   'alert.outputClosedChange': '發出布林值。使用者關閉提示後為 true，重新開啟後為 false。',
   'alert.contentProjectionDesc': '元件支援透過 ng-content 投影任意複雜的 HTML 結構與 Angular 子元件。',
+  'alert.wrappingTitle': '文字換行',
+  'alert.wrappingSentence': '請檢查網路連線，然後重新下載報告。',
   'alert.example7': '範例 7：可關閉提示',
   'alert.example7Desc':
     '使用 closable 輸入屬性顯示關閉按鈕，讓使用者能夠關閉提示。綁定 [(closed)] 以控制或監聽開/關狀態。',

@@ -1353,6 +1353,8 @@ export const deTranslations: Record<string, string> = {
     'Gibt einen Boolean aus. true, nachdem der Benutzer die Meldung schließt, false, nachdem sie wieder geöffnet wurde.',
   'alert.contentProjectionDesc':
     'Die Komponente unterstützt die ng-Content-Projektion für komplexe HTML-Strukturen und Angular-Komponenten.',
+  'alert.wrappingTitle': 'Textumbruch',
+  'alert.wrappingSentence': 'Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie erneut, den Bericht herunterzuladen.',
   'alert.example7': 'Beispiel 7: Schließbare Warnung',
   'alert.example7Desc':
     'Verwenden Sie die Eingabe closable, um einen Schließen-Button anzuzeigen, mit dem Benutzer die Warnung schließen können. Binden Sie [(closed)], um den geöffneten/geschlossenen Zustand zu steuern oder zu beobachten.',
