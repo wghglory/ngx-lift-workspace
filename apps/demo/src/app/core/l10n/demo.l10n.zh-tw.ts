@@ -460,6 +460,7 @@ export const zhTWTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA 憑證包 (CA Bundle)',
   'fileReader.showCertificate': '檢視憑證詳細資訊：',
   'fileReader.exceedLimit': '檔案大小超過上限 (最大 {0} MB)。',
+  'multiAlerts.addLongUrl': '新增包含長網址的提示',
   'multiAlerts.addStandard': '新增標準警告 (Standard Alert)',
   'multiAlerts.addInlineBtn': '新增帶行內按鈕的警告',
   'multiAlerts.addAction': '新增帶操作按鈕的警告',
@@ -1224,6 +1225,9 @@ export const zhTWTranslations: Record<string, string> = {
   'alert.inputClosed': '受控的開/關狀態。false 顯示提示，true 移除提示。支援 [(closed)] 雙向繫結。',
   'alert.outputClosedChange': '發出布林值。使用者關閉提示後為 true，重新開啟後為 false。',
   'alert.contentProjectionDesc': '元件支援透過 ng-content 投影任意複雜的 HTML 結構與 Angular 子元件。',
+  'alert.wrappingTitle': '範例 8：文字換行',
+  'alert.wrappingSentence': '請檢查網路連線，然後重新下載報告。',
+  'alert.wrappingDescription': '長單字、網址和識別碼會在提示內換行，不會造成水平捲動。',
   'alert.example7': '範例 7：可關閉提示',
   'alert.example7Desc':
     '使用 closable 輸入屬性顯示關閉按鈕，讓使用者能夠關閉提示。綁定 [(closed)] 以控制或監聽開/關狀態。',

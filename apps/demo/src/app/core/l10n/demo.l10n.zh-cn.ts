@@ -447,6 +447,7 @@ export const zhCNTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA 证书包 (CA Bundle)',
   'fileReader.showCertificate': '查看证书详情：',
   'fileReader.exceedLimit': '文件大小超过限制 (最大 {0} MB)。',
+  'multiAlerts.addLongUrl': '添加包含长网址的提示',
   'multiAlerts.addStandard': '添加标准警告 (Standard Alert)',
   'multiAlerts.addInlineBtn': '添加带行内按钮的警告',
   'multiAlerts.addAction': '添加带动作按钮的警告',
@@ -1233,6 +1234,9 @@ export const zhCNTranslations: Record<string, string> = {
   'alert.inputClosed': '受控的开/关状态。false 显示提示，true 移除提示。支持 [(closed)] 双向绑定。',
   'alert.outputClosedChange': '发出布尔值。用户关闭提示后为 true，重新打开后为 false。',
   'alert.contentProjectionDesc': '组件支持通过 ng-content 投影任意复杂的 HTML 结构与 Angular 子组件。',
+  'alert.wrappingTitle': '示例 8：文本换行',
+  'alert.wrappingSentence': '请检查网络连接，然后重新下载报告。',
+  'alert.wrappingDescription': '长单词、网址和标识符会在提示内换行，不会造成水平溢出。',
   'alert.example7': '示例 7：可关闭提示',
   'alert.example7Desc':
     '使用 closable 输入属性显示关闭按钮，让用户能够关闭提示。绑定 [(closed)] 以控制或监听开/关状态。',

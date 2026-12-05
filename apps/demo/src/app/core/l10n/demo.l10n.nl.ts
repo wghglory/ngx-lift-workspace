@@ -505,6 +505,7 @@ export const nlTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA-bundel',
   'fileReader.showCertificate': 'Certificaat tonen:',
   'fileReader.exceedLimit': 'Overtroffen de maximale bestandsgrootte ({0} MB).',
+  'multiAlerts.addLongUrl': 'Waarschuwing met lange URL toevoegen',
   'multiAlerts.addStandard': 'Standaardalarm toevoegen',
   'multiAlerts.addInlineBtn': 'Alert toevoegen met inline-knop',
   'multiAlerts.addAction': 'Alert toevoegen met actie',
@@ -1348,6 +1349,10 @@ export const nlTranslations: Record<string, string> = {
     'Gecontroleerde open/dicht-status. false toont de melding; true verwijdert deze. Ondersteunt de [(closed)]-tweeweg-binding.',
   'alert.outputClosedChange':
     'Geeft een boolean uit. true nadat de gebruiker de melding sluit, false nadat deze opnieuw is geopend.',
+  'alert.wrappingTitle': 'Voorbeeld 8: Tekstomloop',
+  'alert.wrappingSentence': 'Controleer je netwerkverbinding en probeer het rapport opnieuw te downloaden.',
+  'alert.wrappingDescription':
+    'Lange woorden, webadressen en identificaties worden in meldingen afgebroken in plaats van horizontale overloop te veroorzaken.',
   'alert.example7': 'Voorbeeld 7: Sluitbare waarschuwing',
   'alert.example7Desc':
     'Gebruik de closable-invoer om een sluitknop weer te geven zodat gebruikers de waarschuwing kunnen sluiten. Bind [(closed)] om de geopende/gesloten status te controleren of te observeren.',

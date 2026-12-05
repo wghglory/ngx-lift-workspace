@@ -502,6 +502,7 @@ export const ruTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA Связка',
   'fileReader.showCertificate': 'Показать сертификат:',
   'fileReader.exceedLimit': 'Превышение максимального размера файла ({0} MB).',
+  'multiAlerts.addLongUrl': 'Добавить оповещение с длинным URL',
   'multiAlerts.addStandard': 'Добавить стандартную сигнализацию',
   'multiAlerts.addInlineBtn': 'Добавить сигнал тревоги с встроенной кнопкой',
   'multiAlerts.addAction': 'Добавить сигнал тревоги с действием',
@@ -1338,6 +1339,10 @@ export const ruTranslations: Record<string, string> = {
     'Испускает логическое значение. true после закрытия уведомления пользователем, false после повторного открытия.',
   'alert.contentProjectionDesc':
     'Компонент поддерживает прогноз нг-содержания для сложных конструкций HTML и компонентов Angular.',
+  'alert.wrappingTitle': 'Пример 8: Перенос текста',
+  'alert.wrappingSentence': 'Проверьте подключение к сети и попробуйте скачать отчёт ещё раз.',
+  'alert.wrappingDescription':
+    'Длинные слова, URL и идентификаторы переносятся внутри оповещений, не вызывая горизонтальной прокрутки.',
   'alert.example7': 'Пример 7: Закрываемое оповещение',
   'alert.example7Desc':
     'Используйте входное свойство closable, чтобы показать кнопку закрытия, позволяющую пользователю скрыть оповещение. Привяжите [(closed)], чтобы управлять состоянием открыто/закрыто или наблюдать за ним.',

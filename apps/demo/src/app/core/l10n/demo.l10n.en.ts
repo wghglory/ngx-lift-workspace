@@ -496,6 +496,7 @@ export const enTranslations = {
   'fileReader.caBundle': 'CA Bundle',
   'fileReader.showCertificate': 'Show certificate:',
   'fileReader.exceedLimit': 'Exceed the maximum file size ({0} MB).',
+  'multiAlerts.addLongUrl': 'Add Alert with Long URL',
   'multiAlerts.addStandard': 'Add Standard Alert',
   'multiAlerts.addInlineBtn': 'Add Alert with Inline Button',
   'multiAlerts.addAction': 'Add Alert with Action',
@@ -1315,6 +1316,10 @@ export const enTranslations = {
   'alert.outputClosedChange': 'Emits a boolean. true after the user closes the alert, false after it is reopened.',
   'alert.contentProjectionDesc':
     'The component supports ng-content projection for complex HTML structures and Angular components.',
+  'alert.wrappingTitle': 'Example 8: Text wrapping',
+  'alert.wrappingSentence': 'Check your network connection and try downloading the report again.',
+  'alert.wrappingDescription':
+    'Long words, URLs, and identifiers wrap inside alerts instead of causing horizontal overflow.',
   'alert.example7': 'Example 7: Closable Alert',
   'alert.example7Desc':
     'Use the closable input to show a close button so users can dismiss the alert. Bind [(closed)] to control or observe the open/closed state.',

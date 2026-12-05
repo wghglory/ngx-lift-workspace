@@ -154,6 +154,25 @@
         <cll-alert alertType="info" content="Persistent notice." [closable]="false" />
       </div>
     </app-demo-playground>
+
+    <app-demo-playground
+      [title]="'alert.wrappingTitle' | translate"
+      [description]="'alert.wrappingDescription' | translate"
+      level="beginner"
+      layout="split"
+      [tsCode]="wrappingCode"
+      [htmlCode]="wrappingCodeHtml"
+      [scssCode]="wrappingCodeScss"
+    >
+      <div preview class="wrapping-preview" cds-layout="vertical gap:xs align:stretch">
+        <cll-alert alertType="info" [content]="'alert.wrappingSentence' | translate" [closable]="false" />
+        <cll-alert alertType="info" [closable]="false">
+          {{ 'alert.wrappingSentence' | translate }}
+          <a [href]="wrappingExampleUrl">{{ wrappingExampleUrl }}</a>
+        </cll-alert>
+        <cll-alert alertType="info" [content]="wrappingExampleId" [closable]="false" />
+      </div>
+    </app-demo-playground>
   </section>
 
   <!-- API Reference -->

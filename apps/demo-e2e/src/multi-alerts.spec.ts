@@ -68,6 +68,55 @@ test.describe('Multiple alerts actions', () => {
     expect(await dialogPromise).toBe('Details action clicked!');
   });
 
+  test('wraps a long URL added in the demo without overflowing the alert', async ({page}) => {
+    const container = page.locator('cll-alert-container');
+    await page.getByRole('button', {name: 'Clear All Alerts', exact: true}).click();
+    await container.evaluate((element) => {
+      element.style.maxInlineSize = '20rem';
+    });
+    await page.getByRole('button', {name: 'Add Alert with Long URL', exact: true}).click();
+
+    const link = container.getByRole('link', {name: /^https:\/\/example\.com\/reports\//});
+    await expect(link).toBeVisible();
+    const linkFits = await link.evaluate((element) => {
+      const alertBounds = element.closest('cll-alert-container')!.getBoundingClientRect();
+      const lines = Array.from(element.getClientRects());
+      return lines.length > 1 && lines.every((line) => line.right <= alertBounds.right);
+    });
+    expect(linkFits).toBe(true);
+  });
+
+  test('keeps ordinary words intact when a multi alert wraps', async ({page}) => {
+    const container = page.locator('cll-alert-container');
+    await page.getByRole('button', {name: 'Clear All Alerts', exact: true}).click();
+    await container.evaluate((element) => {
+      element.style.maxInlineSize = '20rem';
+    });
+    await page.getByRole('button', {name: 'Add Standard Alert', exact: true}).click();
+
+    const message = container.locator('.alert-text').first();
+    await expect(message).toBeVisible();
+    const layout = await message.evaluate((element) => {
+      element.style.fontFamily = 'monospace';
+      element.style.flex = '0 0 14ch';
+      element.style.maxWidth = '14ch';
+      const doc = element.ownerDocument;
+      const text = doc.createTextNode('Check connectivity');
+      element.replaceChildren(text);
+
+      const fullText = doc.createRange();
+      fullText.selectNodeContents(element);
+      const word = doc.createRange();
+      word.setStart(text, 'Check '.length);
+      word.setEnd(text, text.length);
+
+      return {textLineCount: fullText.getClientRects().length, wordLineCount: word.getClientRects().length};
+    });
+
+    expect(layout.textLineCount).toBeGreaterThan(1);
+    expect(layout.wordLineCount).toBe(1);
+  });
+
   test('supports all demo interactions: add standard, add inline, add action, and clear', async ({page}) => {
     const container = page.locator('cll-alert-container');
 

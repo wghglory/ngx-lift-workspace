@@ -490,6 +490,7 @@ export const koTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA 봉인',
   'fileReader.showCertificate': '서버 인증서 표시:',
   'fileReader.exceedLimit': '최대 파일 크기({0} MB)를 초과했습니다.',
+  'multiAlerts.addLongUrl': '긴 URL이 포함된 알림 추가',
   'multiAlerts.addStandard': '표준 알림 추가',
   'multiAlerts.addInlineBtn': '인라인 버튼을 가진 알림 추가',
   'multiAlerts.addAction': '액션을 가진 알림 추가',
@@ -1297,6 +1298,9 @@ export const koTranslations: Record<string, string> = {
     '제어되는 열림/닫힘 상태입니다. false는 알림을 표시하고, true는 제거합니다. [(closed)] 양방향 바인딩을 지원합니다.',
   'alert.outputClosedChange': '불리언을 내보냅니다. 사용자가 알림을 닫으면 true, 다시 열면 false입니다.',
   'alert.contentProjectionDesc': '복잡한 HTML 구조 및 Angular 컴포넌트를 지원하는 ng-content 프로젝션을 지원합니다.',
+  'alert.wrappingTitle': '예제 8: 텍스트 줄바꿈',
+  'alert.wrappingSentence': '네트워크 연결을 확인하고 보고서를 다시 다운로드해 보세요.',
+  'alert.wrappingDescription': '긴 단어, URL, 식별자가 가로 오버플로를 일으키지 않고 알림 안에서 줄바꿈됩니다.',
   'alert.example7': '예제 7: 닫을 수 있는 알림',
   'alert.example7Desc':
     'closable 입력을 사용하여 사용자가 알림을 닫을 수 있는 닫기 버튼을 표시합니다. [(closed)]을(를) 바인딩하여 열림/닫힘 상태를 제어하거나 관찰합니다.',
