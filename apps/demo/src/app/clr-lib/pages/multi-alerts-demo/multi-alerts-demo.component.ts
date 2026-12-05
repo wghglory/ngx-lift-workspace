@@ -44,7 +44,64 @@ export class MultiAlertsDemoComponent implements OnDestroy {
 </div>`,
   );
   readonly alertsStarterCode = highlight(
-    "import {ChangeDetectionStrategy, Component, inject} from '@angular/core';\nimport {AlertService, AlertContainerComponent} from 'clr-lift';\n\n@Component({\n  selector: 'app-feedback',\n  imports: [AlertContainerComponent],\n  templateUrl: './feedback.html',\n  changeDetection: ChangeDetectionStrategy.OnPush,\n})\nexport class FeedbackComponent {\n  private alertService = inject(AlertService);\n\n  ngOnDestroy() {\n    this.alertService.clearAlerts();\n  }\n\n  addAlert() {\n    this.alertService.addAlert({\n      content: `New standard alert added on ${new Date().toLocaleTimeString()}`,\n      alertType: 'success',\n    });\n  }\n\n  addAlertWithInlineButton() {\n    this.alertService.addAlert({\n      content:\n        'New alert with an inline button: <button type=\"button\" class=\"btn btn-sm alert-action\" id=\"inline-click-target\">Click Me</button> inside the message.',\n      alertType: 'info',\n      targetSelector: '#inline-click-target',\n      onTargetClick: () => this.clickMe(),\n    });\n  }\n\n  addAlertWithAction() {\n    this.alertService.addAlert({\n      content: 'New alert with trailing action buttons.',\n      alertType: 'warning',\n      actions: [{label: 'Acknowledge', onClick: () => alert('Acknowledged!')}],\n    });\n  }\n\n  addAlertWithLongUrl() {\n    const url = 'https://example.com/reports/quarterlyNetworkConnectivityDiagnosticReportWithHistoricalPerformanceDataAndRegionalAvailability';\n    this.alertService.addAlert({\n      content: `<a href=\"${url}\">${url}</a>`,\n      alertType: 'info',\n    });\n  }\n\n  clearAlerts() {\n    this.alertService.clearAlerts();\n  }\n\n  clickMe() {\n    alert('You did it correctly!');\n  }\n}",
+    `import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {AlertService, AlertContainerComponent} from 'clr-lift';
+
+@Component({
+  selector: 'app-feedback',
+  imports: [AlertContainerComponent],
+  templateUrl: './feedback.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FeedbackComponent {
+  private alertService = inject(AlertService);
+
+  ngOnDestroy() {
+    this.alertService.clearAlerts();
+  }
+
+  addAlert() {
+    this.alertService.addAlert({
+      content: \`New standard alert added on \${new Date().toLocaleTimeString()}\`,
+      alertType: 'success',
+    });
+  }
+
+  addAlertWithInlineButton() {
+    this.alertService.addAlert({
+      content:
+        'New alert with an inline button: <button type="button" class="btn btn-sm alert-action" id="inline-click-target">Click Me</button> inside the message.',
+      alertType: 'info',
+      targetSelector: '#inline-click-target',
+      onTargetClick: () => this.clickMe(),
+    });
+  }
+
+  addAlertWithAction() {
+    this.alertService.addAlert({
+      content: 'New alert with trailing action buttons.',
+      alertType: 'warning',
+      actions: [{label: 'Acknowledge', onClick: () => alert('Acknowledged!')}],
+    });
+  }
+
+  addAlertWithLongUrl() {
+    const url =
+      'https://example.com/reports/quarterlyNetworkConnectivityDiagnosticReportWithHistoricalPerformanceDataAndRegionalAvailability';
+    this.alertService.addAlert({
+      content: \`<a href="\${url}">\${url}</a>\`,
+      alertType: 'info',
+    });
+  }
+
+  clearAlerts() {
+    this.alertService.clearAlerts();
+  }
+
+  clickMe() {
+    alert('You did it correctly!');
+  }
+}`,
   );
   private readonly translationService = inject(ClrLiftI18nService);
 
