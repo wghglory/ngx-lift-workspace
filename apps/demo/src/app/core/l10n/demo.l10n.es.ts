@@ -1360,6 +1360,8 @@ export const esTranslations: Record<string, string> = {
   'alert.outputClosedChange': 'Emite un booleano. true tras cerrar la alerta el usuario, false tras reabrirla.',
   'alert.wrappingTitle': 'Ajuste de texto',
   'alert.wrappingSentence': 'Comprueba la conexión de red y vuelve a intentar descargar el informe.',
+  'alert.wrappingDescription':
+    'Las palabras largas, las URL y los identificadores se ajustan dentro de las alertas en lugar de provocar un desbordamiento horizontal.',
   'alert.example7': 'Ejemplo 7: Alerta descartable',
   'alert.example7Desc':
     'Use la entrada closable para mostrar un botón de cierre para que los usuarios puedan descartar la alerta. Enlace [(closed)] para controlar o observar el estado abierto/cerrado.',

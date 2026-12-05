@@ -1351,6 +1351,8 @@ export const nlTranslations: Record<string, string> = {
     'Geeft een boolean uit. true nadat de gebruiker de melding sluit, false nadat deze opnieuw is geopend.',
   'alert.wrappingTitle': 'Tekstomloop',
   'alert.wrappingSentence': 'Controleer je netwerkverbinding en probeer het rapport opnieuw te downloaden.',
+  'alert.wrappingDescription':
+    'Lange woorden, webadressen en identificaties worden in meldingen afgebroken in plaats van horizontale overloop te veroorzaken.',
   'alert.example7': 'Voorbeeld 7: Sluitbare waarschuwing',
   'alert.example7Desc':
     'Gebruik de closable-invoer om een sluitknop weer te geven zodat gebruikers de waarschuwing kunnen sluiten. Bind [(closed)] om de geopende/gesloten status te controleren of te observeren.',

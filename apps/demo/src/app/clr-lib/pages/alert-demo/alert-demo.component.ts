@@ -206,4 +206,28 @@ export class AlertDemoComponent {
 }
 <button type="button" (click)="dismissed.set(false)">Show again</button>`,
   );
+
+  wrappingCode = highlight(
+    `import {ChangeDetectionStrategy, Component} from '@angular/core';
+
+import {AlertComponent} from 'clr-lift';
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AlertComponent],
+  templateUrl: './example.html',
+})
+export class AlertWrappingExampleComponent {
+  readonly wrappingExampleUrl =
+    'https://example.com/reports/quarterlyNetworkConnectivityDiagnosticReportWithHistoricalPerformanceData';
+  readonly wrappingExampleId = '7f03c2b1d89e47f6a020b5db4cd532158e9349ea00684e26b887f770dad04bbb';
+}`,
+  );
+  wrappingCodeHtml = highlight(
+    `<cll-alert alertType="info" [content]="'Check your network connection and try downloading the report again.'" [closable]="false" />
+<cll-alert alertType="info" [closable]="false">
+  Review <a [href]="wrappingExampleUrl">{{ wrappingExampleUrl }}</a>
+</cll-alert>
+<cll-alert alertType="info" [content]="wrappingExampleId" [closable]="false" />`,
+  );
 }

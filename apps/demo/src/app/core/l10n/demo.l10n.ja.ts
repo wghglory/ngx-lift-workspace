@@ -1316,6 +1316,7 @@ export const jaTranslations: Record<string, string> = {
     '複雑な HTML バッファと Angular コンポーネントをサポートする ng-content の投影をサポートしています。',
   'alert.wrappingTitle': 'テキストの折り返し',
   'alert.wrappingSentence': 'ネットワーク接続を確認し、レポートをもう一度ダウンロードしてください。',
+  'alert.wrappingDescription': '長い単語、URL、識別子は、横方向のはみ出しを引き起こさずにアラート内で折り返されます。',
   'alert.example7': '例 7: 閉じることができるアラート',
   'alert.example7Desc':
     'closable 入力を使用して閉じるボタンを表示し、ユーザーがアラートを閉じられるようにします。[(closed)] をバインドして開閉状態を制御または監視します。',

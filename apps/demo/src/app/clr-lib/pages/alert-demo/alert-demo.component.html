@@ -154,18 +154,24 @@
         <cll-alert alertType="info" content="Persistent notice." [closable]="false" />
       </div>
     </app-demo-playground>
-  </section>
 
-  <section aria-labelledby="alert-wrapping-title" cds-layout="vertical gap:sm align:stretch">
-    <h2 id="alert-wrapping-title">{{ 'alert.wrappingTitle' | translate }}</h2>
-    <div class="wrapping-preview" cds-layout="vertical gap:xs align:stretch">
-      <cll-alert alertType="info" [content]="'alert.wrappingSentence' | translate" [closable]="false" />
-      <cll-alert alertType="info" [closable]="false">
-        {{ 'alert.wrappingSentence' | translate }}
-        <a [href]="wrappingExampleUrl">{{ wrappingExampleUrl }}</a>
-      </cll-alert>
-      <cll-alert alertType="info" [content]="wrappingExampleId" [closable]="false" />
-    </div>
+    <app-demo-playground
+      [title]="'alert.wrappingTitle' | translate"
+      [description]="'alert.wrappingDescription' | translate"
+      level="beginner"
+      layout="split"
+      [tsCode]="wrappingCode"
+      [htmlCode]="wrappingCodeHtml"
+    >
+      <div preview class="wrapping-preview" cds-layout="vertical gap:xs align:stretch">
+        <cll-alert alertType="info" [content]="'alert.wrappingSentence' | translate" [closable]="false" />
+        <cll-alert alertType="info" [closable]="false">
+          {{ 'alert.wrappingSentence' | translate }}
+          <a [href]="wrappingExampleUrl">{{ wrappingExampleUrl }}</a>
+        </cll-alert>
+        <cll-alert alertType="info" [content]="wrappingExampleId" [closable]="false" />
+      </div>
+    </app-demo-playground>
   </section>
 
   <!-- API Reference -->

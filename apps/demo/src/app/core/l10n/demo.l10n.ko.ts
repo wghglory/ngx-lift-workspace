@@ -1300,6 +1300,7 @@ export const koTranslations: Record<string, string> = {
   'alert.contentProjectionDesc': '복잡한 HTML 구조 및 Angular 컴포넌트를 지원하는 ng-content 프로젝션을 지원합니다.',
   'alert.wrappingTitle': '텍스트 줄바꿈',
   'alert.wrappingSentence': '네트워크 연결을 확인하고 보고서를 다시 다운로드해 보세요.',
+  'alert.wrappingDescription': '긴 단어, URL, 식별자가 가로 오버플로를 일으키지 않고 알림 안에서 줄바꿈됩니다.',
   'alert.example7': '예제 7: 닫을 수 있는 알림',
   'alert.example7Desc':
     'closable 입력을 사용하여 사용자가 알림을 닫을 수 있는 닫기 버튼을 표시합니다. [(closed)]을(를) 바인딩하여 열림/닫힘 상태를 제어하거나 관찰합니다.',

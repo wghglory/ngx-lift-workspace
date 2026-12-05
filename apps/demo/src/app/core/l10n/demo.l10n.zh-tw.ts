@@ -1227,6 +1227,7 @@ export const zhTWTranslations: Record<string, string> = {
   'alert.contentProjectionDesc': '元件支援透過 ng-content 投影任意複雜的 HTML 結構與 Angular 子元件。',
   'alert.wrappingTitle': '文字換行',
   'alert.wrappingSentence': '請檢查網路連線，然後重新下載報告。',
+  'alert.wrappingDescription': '長單字、網址和識別碼會在提示內換行，不會造成水平捲動。',
   'alert.example7': '範例 7：可關閉提示',
   'alert.example7Desc':
     '使用 closable 輸入屬性顯示關閉按鈕，讓使用者能夠關閉提示。綁定 [(closed)] 以控制或監聽開/關狀態。',

@@ -1236,6 +1236,7 @@ export const zhCNTranslations: Record<string, string> = {
   'alert.contentProjectionDesc': '组件支持通过 ng-content 投影任意复杂的 HTML 结构与 Angular 子组件。',
   'alert.wrappingTitle': '文本换行',
   'alert.wrappingSentence': '请检查网络连接，然后重新下载报告。',
+  'alert.wrappingDescription': '长单词、网址和标识符会在提示内换行，不会造成水平溢出。',
   'alert.example7': '示例 7：可关闭提示',
   'alert.example7Desc':
     '使用 closable 输入属性显示关闭按钮，让用户能够关闭提示。绑定 [(closed)] 以控制或监听开/关状态。',

@@ -1341,6 +1341,8 @@ export const ptBRTranslations: Record<string, string> = {
   'alert.outputClosedChange': 'Emite um booleano. true após o usuário fechar o alerta, false após reabri-lo.',
   'alert.wrappingTitle': 'Quebra de linha',
   'alert.wrappingSentence': 'Verifique a conexão de rede e tente baixar o relatório novamente.',
+  'alert.wrappingDescription':
+    'Palavras longas, URLs e identificadores são quebrados nos alertas em vez de causar rolagem horizontal.',
   'alert.example7': 'Exemplo 7: Alerta fechável',
   'alert.example7Desc':
     'Use a entrada closable para exibir um botão de fechar para que os usuários possam dispensar o alerta. Vincule [(closed)] para controlar ou observar o estado aberto/fechado.',
