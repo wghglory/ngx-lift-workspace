@@ -1,4 +1,3 @@
-import {CommonModule} from '@angular/common';
 import {ChangeDetectionStrategy, Component, HostBinding, inject, input} from '@angular/core';
 
 import {ToastComponent} from './toast.component';
@@ -10,7 +9,7 @@ import {Toast} from './toast.type';
   templateUrl: './toast-container.component.html',
   styleUrls: ['./toast-container.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ToastComponent, CommonModule],
+  imports: [ToastComponent],
 })
 export class ToastContainerComponent {
   private toastService = inject(ToastService);
@@ -19,7 +18,7 @@ export class ToastContainerComponent {
   manualClosable = input(true); // close icon shows if true, use can click it. Otherwise auto close, no manual close
   topOffset = input(0);
 
-  toasts$ = this.toastService.toasts$;
+  readonly toasts = this.toastService.toasts;
 
   @HostBinding('style.top')
   @HostBinding('style.--toast-top')

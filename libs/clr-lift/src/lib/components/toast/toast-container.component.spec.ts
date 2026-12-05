@@ -1,7 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
-import {of} from 'rxjs';
+import {signal, WritableSignal} from '@angular/core';
 import {vi} from 'vitest';
 
 import {ToastService} from './toast.service';
@@ -12,11 +12,14 @@ describe('ToastContainerComponent', () => {
   let component: ToastContainerComponent;
   let fixture: ComponentFixture<ToastContainerComponent>;
   let deleteToastSpy: ReturnType<typeof vi.fn>;
+  let toastsSignal: WritableSignal<CreatedToast[]>;
 
   beforeEach(() => {
     deleteToastSpy = vi.fn();
+    toastsSignal = signal<CreatedToast[]>([]);
     const spy = {
       deleteToast: deleteToastSpy,
+      toasts: toastsSignal,
     };
 
     TestBed.configureTestingModule({
@@ -49,7 +52,7 @@ describe('ToastContainerComponent', () => {
       id: Symbol(),
     };
 
-    component.toasts$ = of([toast]);
+    toastsSignal.set([toast]);
 
     fixture.detectChanges();
 
@@ -71,7 +74,7 @@ describe('ToastContainerComponent', () => {
   it('notifies the configured callback after a toast closes', () => {
     const closed = vi.fn();
     const toast: CreatedToast = {title: 'Title', description: 'Description', toastType: 'info', id: Symbol(), closed};
-    component.toasts$ = of([toast]);
+    toastsSignal.set([toast]);
     fixture.detectChanges();
     fixture.debugElement.query(By.css('cll-toast')).triggerEventHandler('closed', false);
 

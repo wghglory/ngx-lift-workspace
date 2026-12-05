@@ -1,5 +1,4 @@
-import {Injectable} from '@angular/core';
-import {BehaviorSubject} from 'rxjs';
+import {Injectable, signal} from '@angular/core';
 
 import {CreatedToast, Toast} from './toast.type';
 
@@ -14,13 +13,13 @@ import {CreatedToast, Toast} from './toast.type';
   providedIn: 'root',
 })
 export class ToastService {
-  private toastsBS = new BehaviorSubject<CreatedToast[]>([]);
+  private readonly toastsState = signal<CreatedToast[]>([]);
 
   /**
-   * Observable stream of all active toast notifications.
-   * Emits an array of CreatedToast objects whenever the toast list changes.
+   * Signal of all active toast notifications.
+   * Emits a new array of CreatedToast objects whenever the toast list changes.
    */
-  toasts$ = this.toastsBS.asObservable();
+  readonly toasts = this.toastsState.asReadonly();
 
   /**
    * Adds a new toast notification to the toast list.
@@ -87,10 +86,10 @@ export class ToastService {
    * @param id - The unique symbol identifier of the toast to delete.
    */
   deleteToast(id: symbol) {
-    const toast = this.toastsBS.value.find((toast) => toast.id === id);
+    const toast = this.toastsState().find((toast) => toast.id === id);
 
     if (toast) {
-      this.toastsBS.next(this.toastsBS.value.filter((toast) => toast.id !== id));
+      this.toastsState.update((list) => list.filter((toast) => toast.id !== id));
     }
   }
 
@@ -98,13 +97,13 @@ export class ToastService {
    * Clears all toast notifications.
    */
   clearToasts() {
-    this.toastsBS.next([]);
+    this.toastsState.set([]);
   }
 
   /** Creates the toast, prepends it to the list, and returns the stored instance. */
   private push(toast: Toast): CreatedToast {
     const newToast = this.createToast(toast);
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
+    this.toastsState.update((list) => [newToast, ...list]);
     return newToast;
   }
 

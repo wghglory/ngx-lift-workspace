@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import {ClarityIcons, timesIcon} from '@clr/angular/icon';
 import {ClarityModule} from '@clr/angular';
-import {Subscription, timer} from 'rxjs';
 
 import {TranslatePipe} from '../../pipes/translate.pipe';
 import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
@@ -62,16 +61,16 @@ export class ToastComponent implements AfterViewInit {
   disableAutoClose = false;
   private isHovering = false;
   private hasFocusWithin = false;
-  private autoCloseSubscription?: Subscription;
+  private autoCloseTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     this.translationService.loadTranslationsForComponent('toast', toastTranslations);
-    // Re-arm the auto-close timer whenever the timeout input changes; `take(1)` timers are
+    // Re-arm the auto-close timer whenever the timeout input changes; pending timers are
     // cancelled explicitly so a changed timeout can never fire the stale deadline.
     effect(() => {
       this.scheduleAutoClose(this.timeoutSeconds());
     });
-    this.destroyRef.onDestroy(() => this.autoCloseSubscription?.unsubscribe());
+    this.destroyRef.onDestroy(() => this.clearAutoCloseTimer());
   }
 
   ngAfterViewInit() {
@@ -99,19 +98,29 @@ export class ToastComponent implements AfterViewInit {
   }
 
   private scheduleAutoClose(timeoutSeconds: number) {
-    this.autoCloseSubscription?.unsubscribe();
-    this.autoCloseSubscription = undefined;
+    this.clearAutoCloseTimer();
     if (timeoutSeconds <= 0) return;
-    this.autoCloseSubscription = this.ngZone.runOutsideAngular(() =>
-      timer(timeoutSeconds * multiply(1000)).subscribe(() => {
-        this.ngZone.run(() => {
-          if (this.disableAutoClose) {
-            this.scheduleAutoClose(timeoutSeconds);
-            return;
-          }
-          this.close();
-        });
-      }),
+    // Time-based scheduling needs a timer primitive, not state: a signal cannot fire after N
+    // seconds, so the deadline stays a `setTimeout` while all reactive state around it
+    // (`timeoutSeconds`, close emission) flows through signals and outputs.
+    this.autoCloseTimer = this.ngZone.runOutsideAngular(() =>
+      setTimeout(
+        () => {
+          this.ngZone.run(() => {
+            if (this.disableAutoClose) {
+              this.scheduleAutoClose(timeoutSeconds);
+              return;
+            }
+            this.close();
+          });
+        },
+        timeoutSeconds * multiply(1000),
+      ),
     );
+  }
+
+  private clearAutoCloseTimer() {
+    if (this.autoCloseTimer !== undefined) clearTimeout(this.autoCloseTimer);
+    this.autoCloseTimer = undefined;
   }
 }

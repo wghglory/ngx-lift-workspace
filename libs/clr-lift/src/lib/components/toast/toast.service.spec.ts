@@ -89,7 +89,7 @@ describe('ToastService', () => {
 
     toastService.deleteToast(addedToast.id);
 
-    const toasts = toastService['toastsBS'].value;
+    const toasts = toastService['toastsState']();
     expect(toasts.length).toBe(0);
   });
 
@@ -103,7 +103,7 @@ describe('ToastService', () => {
 
     toastService.clearToasts();
 
-    const toasts = toastService['toastsBS'].value;
+    const toasts = toastService['toastsState']();
     expect(toasts.length).toBe(0);
   });
 });
