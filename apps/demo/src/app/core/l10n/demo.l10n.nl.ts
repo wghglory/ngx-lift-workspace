@@ -1349,7 +1349,7 @@ export const nlTranslations: Record<string, string> = {
     'Gecontroleerde open/dicht-status. false toont de melding; true verwijdert deze. Ondersteunt de [(closed)]-tweeweg-binding.',
   'alert.outputClosedChange':
     'Geeft een boolean uit. true nadat de gebruiker de melding sluit, false nadat deze opnieuw is geopend.',
-  'alert.wrappingTitle': 'Tekstomloop',
+  'alert.wrappingTitle': 'Voorbeeld 8: Tekstomloop',
   'alert.wrappingSentence': 'Controleer je netwerkverbinding en probeer het rapport opnieuw te downloaden.',
   'alert.wrappingDescription':
     'Lange woorden, webadressen en identificaties worden in meldingen afgebroken in plaats van horizontale overloop te veroorzaken.',

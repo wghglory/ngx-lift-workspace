@@ -86,6 +86,37 @@ test.describe('Multiple alerts actions', () => {
     expect(linkFits).toBe(true);
   });
 
+  test('keeps ordinary words intact when a multi alert wraps', async ({page}) => {
+    const container = page.locator('cll-alert-container');
+    await page.getByRole('button', {name: 'Clear All Alerts', exact: true}).click();
+    await container.evaluate((element) => {
+      element.style.maxInlineSize = '20rem';
+    });
+    await page.getByRole('button', {name: 'Add Standard Alert', exact: true}).click();
+
+    const message = container.locator('.alert-text').first();
+    await expect(message).toBeVisible();
+    const layout = await message.evaluate((element) => {
+      element.style.fontFamily = 'monospace';
+      element.style.flex = '0 0 14ch';
+      element.style.maxWidth = '14ch';
+      const doc = element.ownerDocument;
+      const text = doc.createTextNode('Check connectivity');
+      element.replaceChildren(text);
+
+      const fullText = doc.createRange();
+      fullText.selectNodeContents(element);
+      const word = doc.createRange();
+      word.setStart(text, 'Check '.length);
+      word.setEnd(text, text.length);
+
+      return {textLineCount: fullText.getClientRects().length, wordLineCount: word.getClientRects().length};
+    });
+
+    expect(layout.textLineCount).toBeGreaterThan(1);
+    expect(layout.wordLineCount).toBe(1);
+  });
+
   test('supports all demo interactions: add standard, add inline, add action, and clear', async ({page}) => {
     const container = page.locator('cll-alert-container');
 

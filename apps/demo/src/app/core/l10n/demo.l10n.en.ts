@@ -1316,7 +1316,7 @@ export const enTranslations = {
   'alert.outputClosedChange': 'Emits a boolean. true after the user closes the alert, false after it is reopened.',
   'alert.contentProjectionDesc':
     'The component supports ng-content projection for complex HTML structures and Angular components.',
-  'alert.wrappingTitle': 'Text wrapping',
+  'alert.wrappingTitle': 'Example 8: Text wrapping',
   'alert.wrappingSentence': 'Check your network connection and try downloading the report again.',
   'alert.wrappingDescription':
     'Long words, URLs, and identifiers wrap inside alerts instead of causing horizontal overflow.',

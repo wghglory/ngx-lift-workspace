@@ -1339,7 +1339,7 @@ export const ptBRTranslations: Record<string, string> = {
   'alert.inputClosed':
     'Estado de aberto/fechado controlado. false exibe o alerta; true o remove. Suporta o binding bidirecional [(closed)].',
   'alert.outputClosedChange': 'Emite um booleano. true após o usuário fechar o alerta, false após reabri-lo.',
-  'alert.wrappingTitle': 'Quebra de linha',
+  'alert.wrappingTitle': 'Exemplo 8: Quebra de linha',
   'alert.wrappingSentence': 'Verifique a conexão de rede e tente baixar o relatório novamente.',
   'alert.wrappingDescription':
     'Palavras longas, URLs e identificadores são quebrados nos alertas em vez de causar rolagem horizontal.',

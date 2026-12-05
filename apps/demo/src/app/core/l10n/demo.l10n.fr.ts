@@ -1362,7 +1362,7 @@ export const frTranslations: Record<string, string> = {
   'alert.inputClosed':
     'État ouvert/fermé contrôlé. false affiche l’alerte ; true la retire. Prend en charge la liaison bidirectionnelle [(closed)].',
   'alert.outputClosedChange': 'Émet un booléen. true après la fermeture par l’utilisateur, false après la réouverture.',
-  'alert.wrappingTitle': 'Retour à la ligne',
+  'alert.wrappingTitle': 'Exemple 8 : Retour à la ligne',
   'alert.wrappingSentence': 'Vérifiez votre connexion réseau et essayez de télécharger à nouveau le rapport.',
   'alert.wrappingDescription':
     'Les mots longs, les URL et les identifiants sont coupés à la ligne dans les alertes au lieu de provoquer un débordement horizontal.',

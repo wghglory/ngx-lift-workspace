@@ -224,10 +224,20 @@ export class AlertWrappingExampleComponent {
 }`,
   );
   wrappingCodeHtml = highlight(
-    `<cll-alert alertType="info" [content]="'Check your network connection and try downloading the report again.'" [closable]="false" />
-<cll-alert alertType="info" [closable]="false">
-  Review <a [href]="wrappingExampleUrl">{{ wrappingExampleUrl }}</a>
-</cll-alert>
-<cll-alert alertType="info" [content]="wrappingExampleId" [closable]="false" />`,
+    `<div class="wrapping-preview" cds-layout="vertical gap:xs align:stretch">
+  <cll-alert
+    alertType="info"
+    [content]="'Check your network connection and try downloading the report again.'"
+    [closable]="false"
+  />
+  <cll-alert alertType="info" [closable]="false">
+    Check your network connection and try downloading the report again.
+    <a [href]="wrappingExampleUrl">{{ wrappingExampleUrl }}</a>
+  </cll-alert>
+  <cll-alert alertType="info" [content]="wrappingExampleId" [closable]="false" />
+</div>`,
   );
+  wrappingCodeScss = highlight(`.wrapping-preview {
+  max-inline-size: 20rem;
+}`);
 }

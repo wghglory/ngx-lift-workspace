@@ -1298,7 +1298,7 @@ export const koTranslations: Record<string, string> = {
     '제어되는 열림/닫힘 상태입니다. false는 알림을 표시하고, true는 제거합니다. [(closed)] 양방향 바인딩을 지원합니다.',
   'alert.outputClosedChange': '불리언을 내보냅니다. 사용자가 알림을 닫으면 true, 다시 열면 false입니다.',
   'alert.contentProjectionDesc': '복잡한 HTML 구조 및 Angular 컴포넌트를 지원하는 ng-content 프로젝션을 지원합니다.',
-  'alert.wrappingTitle': '텍스트 줄바꿈',
+  'alert.wrappingTitle': '예제 8: 텍스트 줄바꿈',
   'alert.wrappingSentence': '네트워크 연결을 확인하고 보고서를 다시 다운로드해 보세요.',
   'alert.wrappingDescription': '긴 단어, URL, 식별자가 가로 오버플로를 일으키지 않고 알림 안에서 줄바꿈됩니다.',
   'alert.example7': '예제 7: 닫을 수 있는 알림',

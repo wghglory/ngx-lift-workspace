@@ -1354,7 +1354,7 @@ export const deTranslations: Record<string, string> = {
     'Gibt einen Boolean aus. true, nachdem der Benutzer die Meldung schließt, false, nachdem sie wieder geöffnet wurde.',
   'alert.contentProjectionDesc':
     'Die Komponente unterstützt die ng-Content-Projektion für komplexe HTML-Strukturen und Angular-Komponenten.',
-  'alert.wrappingTitle': 'Textumbruch',
+  'alert.wrappingTitle': 'Beispiel 8: Textumbruch',
   'alert.wrappingSentence': 'Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie erneut, den Bericht herunterzuladen.',
   'alert.wrappingDescription':
     'Lange Wörter, URLs und Kennungen werden in Warnungen umbrochen, statt horizontalen Überlauf zu verursachen.',

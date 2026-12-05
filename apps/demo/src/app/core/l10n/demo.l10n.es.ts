@@ -1358,7 +1358,7 @@ export const esTranslations: Record<string, string> = {
   'alert.inputClosed':
     'Estado de apertura/cierre controlado. false muestra la alerta; true la elimina. Admite el enlace bidireccional [(closed)].',
   'alert.outputClosedChange': 'Emite un booleano. true tras cerrar la alerta el usuario, false tras reabrirla.',
-  'alert.wrappingTitle': 'Ajuste de texto',
+  'alert.wrappingTitle': 'Ejemplo 8: Ajuste de texto',
   'alert.wrappingSentence': 'Comprueba la conexión de red y vuelve a intentar descargar el informe.',
   'alert.wrappingDescription':
     'Las palabras largas, las URL y los identificadores se ajustan dentro de las alertas en lugar de provocar un desbordamiento horizontal.',

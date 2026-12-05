@@ -1314,7 +1314,7 @@ export const jaTranslations: Record<string, string> = {
   'alert.outputClosedChange': '真偽値を emit します。ユーザーがアラートを閉じた後は true、再び開いた後は false。',
   'alert.contentProjectionDesc':
     '複雑な HTML バッファと Angular コンポーネントをサポートする ng-content の投影をサポートしています。',
-  'alert.wrappingTitle': 'テキストの折り返し',
+  'alert.wrappingTitle': '例 8: テキストの折り返し',
   'alert.wrappingSentence': 'ネットワーク接続を確認し、レポートをもう一度ダウンロードしてください。',
   'alert.wrappingDescription': '長い単語、URL、識別子は、横方向のはみ出しを引き起こさずにアラート内で折り返されます。',
   'alert.example7': '例 7: 閉じることができるアラート',
