@@ -8,6 +8,15 @@ recorded for the affected releases.
 
 ## [Unreleased]
 
+## [21.8.0] (ngx-lift) / [21.7.0] (clr-lift) - 2026-12-05
+
+**Release decision — December 5, 2026 (approved):** the maintainer approved the incompatible API corrections below as a
+fifth explicit 21.x compatibility exception. Both packages remain on Angular 21; 22.x stays reserved for the Angular 22
+upgrade. This release is intentionally incompatible for consumers of the removed or renamed APIs. Publish `ngx-lift`
+before `clr-lift`; complete installed-consumer verification and the publication dry run before publication.
+
+### Changed — breaking, maintainer-approved 21.x exception
+
 - `clr-lift` requires `ngx-lift >=21.7.0` for the upload exports used by its main entry point. Install that peer before
   upgrading `clr-lift`.
 - `cll-alert` no longer declares a separate `closedChange` output; `closed` is a `model()`, whose built-in
@@ -17,33 +26,6 @@ recorded for the affected releases.
 - `ToastService` exposes its notification list as the `toasts` signal instead of the `toasts$` observable, and the toast
   container reads that signal directly. Consumers rendering toasts from `toasts$` should switch to `toasts()` (template:
   `@for (toast of service.toasts(); ...)`).
-
-### Fixed
-
-- `resourceAsync` replacement `execute()` and `reload()` clear superseded dependency suppression after outgoing teardown
-  callbacks finish, so a teardown's local write cannot strand the accepted replacement. Disposal during teardown rejects
-  execution or refuses reload instead of queuing work after destruction.
-- Validator binding dispatchers stop reading getter policies when their effect or injector is destroyed, while leaving
-  the last selected policy installed in its original composition slot, preserving shared-key error precedence. The
-  public `resolveValidators()` helper preserves snapshot return values and selected validator identities.
-- Historical section and finding links to the combined upload/reactive review continue to reach links to their split
-  reports.
-- `mutateResource.status` remains an aggregate indicator: it reports `loading` while any accepted invocation is
-  outstanding, consistent with `isLoading()`. `value()` and `error()` continue to reflect only the latest accepted
-  invocation.
-- `QueryClient.fetchQuery()` rejects with an `AbortError` when `ensureEntry()` synchronously removes the entry, and
-  `observeQuery()` returns a no-op handle for that entry. Callers that handle fetch errors should treat this rejection
-  as a cancelled observation.
-- The development lockfile now resolves `@hono/node-server` to 2.1.9 and `qs` to 6.17.1. This records the resolved
-  versions. The exposure and fresh official-registry checks described in issue #260 remain unverified in this PR.
-- Duplicate and intersection validation now notify affected sibling controls on eventful form updates, including after a
-  silent update or synchronous revalidation.
-
-### Breaking compatibility notes
-
-The upload/reactive API review fixes include the following incompatible corrections. No release version or new 21.x
-compatibility exception is approved by these notes; follow the [version policy](docs/deployment.md#version-policy).
-
 - `poll` callbacks receiving the `forceRefresh` input must accept `Input | undefined`, because the first timer tick can
   precede any source emission. Handle absence in `paramsBuilder` or the direct `pollingFn`. Zero-argument callbacks do
   not need to change.
@@ -70,8 +52,47 @@ compatibility exception is approved by these notes; follow the [version policy](
   component's `disabled` input or the owning form disables the reader. A programmatic override lasts until either source
   changes. Use the `disabled` input or the form control's enable/disable API for persistent changes.
 
-See the [review index](docs/reviews/upload-and-reactive-apis.md) for the historical findings, fix disposition, and
-validation boundaries.
+See the [upload/reactive review index](docs/reviews/upload-and-reactive-apis.md) and the
+[workspace scan review](docs/reviews/workspace-scan-2026-12.md) for findings, fix disposition, and validation
+boundaries.
+
+### Fixed
+
+- `resourceAsync` replacement `execute()` and `reload()` clear superseded dependency suppression after outgoing teardown
+  callbacks finish, so a teardown's local write cannot strand the accepted replacement. Disposal during teardown rejects
+  execution or refuses reload instead of queuing work after destruction.
+- `combineLatestEager` no longer adds a spurious `startWith(null)` for `BehaviorSubject` and `ReplaySubject` sources
+  that already emit synchronously.
+- The `mask` pipe clamps negative `unmaskedPrefixLength` and `unmaskedSuffixLength` values to zero instead of returning
+  the whole unmasked value.
+- Upload queue failures now surface a missing-runtime invariant visibly instead of throwing through `queueMicrotask`,
+  and invalid `chunkSize` values (`0` or `NaN`) fall back to the 5 MB preset.
+- Validator binding dispatchers stop reading getter policies when their effect or injector is destroyed, while leaving
+  the last selected policy installed in its original composition slot, preserving shared-key error precedence. The
+  public `resolveValidators()` helper preserves snapshot return values and selected validator identities.
+- Datagrid selection tolerates transient, not-yet-projected frames such as those inside `@if`; duplicate projections
+  still fail loudly.
+- Timeline wizard faults surface as a recoverable step error instead of permanently disabling Next, and live mode
+  toggles all root nodes so multi-root step components switch correctly.
+- Toast notifications use one persistent live region, no spurious focusable container, type icons with `role="img"`, a
+  timer that reacts to `timeoutSeconds` and is cancelled on destroy, and a deduplicated service.
+- Query devtools clears its copy-notice timer on destroy.
+- `mutateResource.status` remains an aggregate indicator: it reports `loading` while any accepted invocation is
+  outstanding, consistent with `isLoading()`. `value()` and `error()` continue to reflect only the latest accepted
+  invocation.
+- `QueryClient.fetchQuery()` rejects with an `AbortError` when `ensureEntry()` synchronously removes the entry, and
+  `observeQuery()` returns a no-op handle for that entry. Callers that handle fetch errors should treat this rejection
+  as a cancelled observation.
+- The development lockfile now resolves `@hono/node-server` to 2.1.9 and `qs` to 6.17.1. This records the resolved
+  versions. The exposure and fresh official-registry checks described in issue #260 remain unverified.
+- Duplicate and intersection validation now notify affected sibling controls on eventful form updates, including after a
+  silent update or synchronous revalidation.
+- Demo localization reaches parity across all 11 locales for the new datagrid and organization-example keys.
+
+### Documentation
+
+- All three READMEs state that `ngx-lift` and `clr-lift` do not support server-side rendering while upstream Clarity
+  does not support SSR.
 
 ## [21.7.0] (ngx-lift) / [21.6.0] (clr-lift) - 2026-11-25
 

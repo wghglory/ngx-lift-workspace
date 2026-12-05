@@ -89,6 +89,12 @@ breaks. The same decision accepts deferring the two moderate development-tool de
 open. This accepted deferral does not waive the standard release checks, installed-consumer verification or publication
 dry run. Publish `ngx-lift` before `clr-lift` after the reviewed version PR is merged.
 
+**December 5, 2026 decision (approved for the 21.8.0 / 21.7.0 release):** the maintainer approved the incompatible form,
+query, upload, alert, and toast API corrections below as a fifth explicit 21.x compatibility exception. Both packages
+remain on Angular 21; 22.x stays reserved for the Angular 22 upgrade. Previous exceptions do not approve future breaks.
+This decision does not waive standard release checks, installed-consumer verification, the publication dry run, or
+security triage. Publish `ngx-lift` before `clr-lift` after the reviewed version PR is merged.
+
 ## Release tags
 
 Tag events always publish; they are not dry runs. Commit reviewed version and changelog changes before pushing a tag:
