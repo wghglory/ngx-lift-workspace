@@ -68,6 +68,24 @@ test.describe('Multiple alerts actions', () => {
     expect(await dialogPromise).toBe('Details action clicked!');
   });
 
+  test('wraps a long URL added in the demo without overflowing the alert', async ({page}) => {
+    const container = page.locator('cll-alert-container');
+    await page.getByRole('button', {name: 'Clear All Alerts', exact: true}).click();
+    await container.evaluate((element) => {
+      element.style.maxInlineSize = '20rem';
+    });
+    await page.getByRole('button', {name: 'Add Alert with Long URL', exact: true}).click();
+
+    const link = container.getByRole('link', {name: /^https:\/\/example\.com\/reports\//});
+    await expect(link).toBeVisible();
+    const linkFits = await link.evaluate((element) => {
+      const alertBounds = element.closest('cll-alert-container')!.getBoundingClientRect();
+      const lines = Array.from(element.getClientRects());
+      return lines.length > 1 && lines.every((line) => line.right <= alertBounds.right);
+    });
+    expect(linkFits).toBe(true);
+  });
+
   test('supports all demo interactions: add standard, add inline, add action, and clear', async ({page}) => {
     const container = page.locator('cll-alert-container');
 

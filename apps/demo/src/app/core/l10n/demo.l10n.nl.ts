@@ -505,6 +505,7 @@ export const nlTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA-bundel',
   'fileReader.showCertificate': 'Certificaat tonen:',
   'fileReader.exceedLimit': 'Overtroffen de maximale bestandsgrootte ({0} MB).',
+  'multiAlerts.addLongUrl': 'Waarschuwing met lange URL toevoegen',
   'multiAlerts.addStandard': 'Standaardalarm toevoegen',
   'multiAlerts.addInlineBtn': 'Alert toevoegen met inline-knop',
   'multiAlerts.addAction': 'Alert toevoegen met actie',

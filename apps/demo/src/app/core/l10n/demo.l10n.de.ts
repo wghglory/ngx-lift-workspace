@@ -512,6 +512,7 @@ export const deTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA Bundle',
   'fileReader.showCertificate': 'Zertifikat anzeigen:',
   'fileReader.exceedLimit': 'Überschreitet die maximale Dateigröße ({0} MB).',
+  'multiAlerts.addLongUrl': 'Warnung mit langer URL hinzufügen',
   'multiAlerts.addStandard': 'Standard-Alarm hinzufügen',
   'multiAlerts.addInlineBtn': 'Alarm mit Inline-Button hinzufügen',
   'multiAlerts.addAction': 'Alarm mit Aktion hinzufügen',

@@ -502,6 +502,7 @@ export const ruTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA Связка',
   'fileReader.showCertificate': 'Показать сертификат:',
   'fileReader.exceedLimit': 'Превышение максимального размера файла ({0} MB).',
+  'multiAlerts.addLongUrl': 'Добавить оповещение с длинным URL',
   'multiAlerts.addStandard': 'Добавить стандартную сигнализацию',
   'multiAlerts.addInlineBtn': 'Добавить сигнал тревоги с встроенной кнопкой',
   'multiAlerts.addAction': 'Добавить сигнал тревоги с действием',

@@ -491,6 +491,7 @@ export const jaTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CAバインディング',
   'fileReader.showCertificate': '証明書を表示:',
   'fileReader.exceedLimit': '最大ファイルサイズを超過しています ({0} MB).',
+  'multiAlerts.addLongUrl': '長い URL を含むアラートを追加',
   'multiAlerts.addStandard': '標準アラートを追加',
   'multiAlerts.addInlineBtn': 'インラインボタン付きアラートを追加',
   'multiAlerts.addAction': 'アクション付きアラートを追加',

@@ -447,6 +447,7 @@ export const zhCNTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA 证书包 (CA Bundle)',
   'fileReader.showCertificate': '查看证书详情：',
   'fileReader.exceedLimit': '文件大小超过限制 (最大 {0} MB)。',
+  'multiAlerts.addLongUrl': '添加包含长网址的提示',
   'multiAlerts.addStandard': '添加标准警告 (Standard Alert)',
   'multiAlerts.addInlineBtn': '添加带行内按钮的警告',
   'multiAlerts.addAction': '添加带动作按钮的警告',

@@ -496,6 +496,7 @@ export const enTranslations = {
   'fileReader.caBundle': 'CA Bundle',
   'fileReader.showCertificate': 'Show certificate:',
   'fileReader.exceedLimit': 'Exceed the maximum file size ({0} MB).',
+  'multiAlerts.addLongUrl': 'Add Alert with Long URL',
   'multiAlerts.addStandard': 'Add Standard Alert',
   'multiAlerts.addInlineBtn': 'Add Alert with Inline Button',
   'multiAlerts.addAction': 'Add Alert with Action',

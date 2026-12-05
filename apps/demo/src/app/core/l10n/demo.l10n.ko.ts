@@ -490,6 +490,7 @@ export const koTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA 봉인',
   'fileReader.showCertificate': '서버 인증서 표시:',
   'fileReader.exceedLimit': '최대 파일 크기({0} MB)를 초과했습니다.',
+  'multiAlerts.addLongUrl': '긴 URL이 포함된 알림 추가',
   'multiAlerts.addStandard': '표준 알림 추가',
   'multiAlerts.addInlineBtn': '인라인 버튼을 가진 알림 추가',
   'multiAlerts.addAction': '액션을 가진 알림 추가',

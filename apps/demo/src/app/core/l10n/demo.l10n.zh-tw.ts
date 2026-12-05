@@ -460,6 +460,7 @@ export const zhTWTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA 憑證包 (CA Bundle)',
   'fileReader.showCertificate': '檢視憑證詳細資訊：',
   'fileReader.exceedLimit': '檔案大小超過上限 (最大 {0} MB)。',
+  'multiAlerts.addLongUrl': '新增包含長網址的提示',
   'multiAlerts.addStandard': '新增標準警告 (Standard Alert)',
   'multiAlerts.addInlineBtn': '新增帶行內按鈕的警告',
   'multiAlerts.addAction': '新增帶操作按鈕的警告',

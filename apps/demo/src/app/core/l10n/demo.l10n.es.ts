@@ -508,6 +508,7 @@ export const esTranslations: Record<string, string> = {
   'fileReader.caBundle': 'CA Bundle',
   'fileReader.showCertificate': 'Mostrar certificado:',
   'fileReader.exceedLimit': 'Expira el tamaño máximo de archivo ({0} MB).',
+  'multiAlerts.addLongUrl': 'Añadir alerta con URL larga',
   'multiAlerts.addStandard': 'Añadir Alerta estándar',
   'multiAlerts.addInlineBtn': 'Añadir Alerta con Button en línea',
   'multiAlerts.addAction': 'Añadir alerta con acción',

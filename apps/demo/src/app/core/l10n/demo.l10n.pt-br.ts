@@ -500,6 +500,7 @@ export const ptBRTranslations: Record<string, string> = {
   'fileReader.caBundle': 'Bundle CA',
   'fileReader.showCertificate': 'Mostrar o certificado:',
   'fileReader.exceedLimit': 'Exceou o tamanho máximo do arquivo ({0} MB).',
+  'multiAlerts.addLongUrl': 'Adicionar alerta com URL longa',
   'multiAlerts.addStandard': 'Adicionar um Alerta Normal',
   'multiAlerts.addInlineBtn': 'Adicionar um Alerta com o Botão Inline',
   'multiAlerts.addAction': 'Adicionar um Alerta com a Acção',
