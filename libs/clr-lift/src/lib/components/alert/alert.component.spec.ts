@@ -58,7 +58,8 @@ describe('AlertComponent', () => {
     fixture.detectChanges();
 
     const closedChanges: boolean[] = [];
-    const sub = component.closedChange.subscribe((value) => closedChanges.push(value));
+    // `model()` owns the `closedChange` output; its emitter is exposed on the signal itself.
+    const sub = component.closed.subscribe((value) => closedChanges.push(value));
 
     fixture.nativeElement.querySelector('button.close').click();
     fixture.detectChanges();

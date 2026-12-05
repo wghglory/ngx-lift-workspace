@@ -1,5 +1,5 @@
 import {Injectable} from '@angular/core';
-import {BehaviorSubject, map} from 'rxjs';
+import {BehaviorSubject} from 'rxjs';
 
 import {CreatedToast, Toast} from './toast.type';
 
@@ -20,13 +20,7 @@ export class ToastService {
    * Observable stream of all active toast notifications.
    * Emits an array of CreatedToast objects whenever the toast list changes.
    */
-  toasts$ = this.toastsBS.asObservable().pipe(
-    map((toasts) => {
-      return toasts.map((toast) => ({
-        ...toast,
-      }));
-    }),
-  );
+  toasts$ = this.toastsBS.asObservable();
 
   /**
    * Adds a new toast notification to the toast list.
@@ -44,11 +38,7 @@ export class ToastService {
    * ```
    */
   addToast(toast: Toast) {
-    const newToast = this.createToast(toast);
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push(toast);
   }
 
   /**
@@ -58,11 +48,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   success(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'success'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'success'});
   }
 
   /**
@@ -72,11 +58,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   warning(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'warning'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'warning'});
   }
 
   /**
@@ -86,11 +68,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   info(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'info'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'info'});
   }
 
   /**
@@ -100,11 +78,7 @@ export class ToastService {
    * @returns The created toast notification.
    */
   error(toast: Toast) {
-    const newToast = this.createToast({...toast, toastType: 'error'});
-
-    this.toastsBS.next([newToast, ...this.toastsBS.value]);
-
-    return newToast;
+    return this.push({...toast, toastType: 'error'});
   }
 
   /**
@@ -125,6 +99,13 @@ export class ToastService {
    */
   clearToasts() {
     this.toastsBS.next([]);
+  }
+
+  /** Creates the toast, prepends it to the list, and returns the stored instance. */
+  private push(toast: Toast): CreatedToast {
+    const newToast = this.createToast(toast);
+    this.toastsBS.next([newToast, ...this.toastsBS.value]);
+    return newToast;
   }
 
   /**

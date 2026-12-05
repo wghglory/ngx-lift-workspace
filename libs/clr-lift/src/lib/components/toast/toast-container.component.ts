@@ -15,7 +15,7 @@ import {Toast} from './toast.type';
 export class ToastContainerComponent {
   private toastService = inject(ToastService);
 
-  timeoutSeconds = input(6); // If container doesn't provide timeoutSeconds, default to TIMEOUT_SECONDS
+  timeoutSeconds = input(6); // auto close in 6s unless the toast provides its own timeout
   manualClosable = input(true); // close icon shows if true, use can click it. Otherwise auto close, no manual close
   topOffset = input(0);
 

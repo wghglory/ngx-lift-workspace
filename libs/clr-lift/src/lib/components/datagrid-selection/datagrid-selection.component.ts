@@ -279,6 +279,9 @@ export class DatagridSelectionComponent<T = unknown> implements ControlValueAcce
 
   private synchronize(): void {
     const grids = this.grids();
+    // A frame without the projected grid is transient (e.g. `@if` around the host); skipping it
+    // avoids crashing every render while the misconfiguration contract below still holds.
+    if (grids.length === 0) return;
     if (grids.length !== 1) throw new Error('cll-datagrid-selection: project exactly one direct clr-datagrid.');
     const grid = grids[0];
     if (!this.grid) {
@@ -335,6 +338,8 @@ export class DatagridSelectionComponent<T = unknown> implements ControlValueAcce
     const grid = gridEl.datagridTable.nativeElement;
     const nativeHost = gridEl.el.nativeElement;
     const labels = this.host.querySelectorAll<HTMLLabelElement>(':scope > .selection-field > .field-label > label');
+    // Transient frames may not have the projected label yet; only duplicates are misconfigurations.
+    if (labels.length === 0) return;
     if (labels.length !== 1) throw new Error('cll-datagrid-selection: project exactly one direct plain label.');
     const label = labels[0];
     if (this.label !== label) {

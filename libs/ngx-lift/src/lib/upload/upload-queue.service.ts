@@ -2,6 +2,7 @@ import {isPlatformBrowser} from '@angular/common';
 import {computed, DestroyRef, inject, Injectable, isDevMode, PLATFORM_ID, signal, type Signal} from '@angular/core';
 
 import {
+  UPLOAD_CHUNK_5MB,
   type UploadAggregate,
   type UploadAdapter,
   type UploadError,
@@ -58,7 +59,10 @@ function clamp(value: number, min: number, max: number): number {
 function normalizeOptions(options: UploadQueueOptions): UploadQueueOptions {
   return {
     adapter: options.adapter,
-    chunkSize: Number.isFinite(options.chunkSize) ? Math.max(1, Math.floor(options.chunkSize)) : 1,
+    // Guard against caller bugs: a non-finite or sub-byte chunk size would otherwise fan out
+    // into one request per byte, so fall back to the smallest documented preset instead.
+    chunkSize:
+      Number.isFinite(options.chunkSize) && options.chunkSize >= 1 ? Math.floor(options.chunkSize) : UPLOAD_CHUNK_5MB,
     concurrency: clamp(Math.floor(options.concurrency) || 1, 1, 4),
     autoRetry: options.autoRetry === true,
     maxRetries: clamp(Math.floor(options.maxRetries) || 0, 0, 10),
@@ -357,7 +361,15 @@ export class UploadQueueService {
         const next = this.state().find((item) => item.status === 'queued');
         if (!next) break;
         const runtime = this.runtimes.get(next.id);
-        if (!runtime) throw new Error(`Missing runtime for queued upload ${next.id}`);
+        if (!runtime) {
+          // Invariant violation: settle the item visibly instead of throwing, so the error
+          // never surfaces as an unhandled rejection outside Angular's error handling.
+          this.patch(next.id, {
+            status: 'error',
+            error: toUploadError(new Error(`Missing runtime for queued upload ${next.id}`), 'initiate'),
+          });
+          continue;
+        }
         await this.process(runtime);
       }
     } finally {

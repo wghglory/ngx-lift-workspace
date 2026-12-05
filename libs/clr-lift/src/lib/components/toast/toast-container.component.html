@@ -1,3 +1,12 @@
+<!-- Persistent live region: dynamically inserted live regions are unreliably announced,
+     so the container owns a single region that exists before any toast is created. -->
+<div class="sr-only" role="status" aria-live="polite">
+  @if (toasts$ | async; as toasts) {
+    @if (toasts[0]; as latest) {
+      {{ latest.title }} {{ latest.description }}
+    }
+  }
+</div>
 <div class="toast-container">
   @for (toast of toasts$ | async; track toast.id) {
     <cll-toast

@@ -1,4 +1,4 @@
-import {combineLatest, Observable, startWith, Subject} from 'rxjs';
+import {BehaviorSubject, combineLatest, Observable, ReplaySubject, startWith, Subject} from 'rxjs';
 
 export function combineLatestEager<T extends Observable<unknown>[]>(
   sources: T,
@@ -55,8 +55,11 @@ export function combineLatestEager<T>(
     if (startWithNullForAll) {
       return observable.pipe(startWith(null));
     } else {
-      // Check if observable is a Subject, if true, apply startWith(null)
-      return observable instanceof Subject ? observable.pipe(startWith(null)) : observable;
+      // Subjects without a current value get `startWith(null)`; BehaviorSubject and
+      // ReplaySubject already emit a value synchronously on subscribe, so seeding them
+      // with `null` would produce a spurious emission.
+      const seedsOwnValue = observable instanceof BehaviorSubject || observable instanceof ReplaySubject;
+      return !seedsOwnValue && observable instanceof Subject ? observable.pipe(startWith(null)) : observable;
     }
   }
 

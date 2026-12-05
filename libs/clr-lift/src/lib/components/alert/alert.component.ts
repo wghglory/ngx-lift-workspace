@@ -1,5 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http';
-import {ChangeDetectionStrategy, Component, computed, inject, input, model, output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input, model} from '@angular/core';
 import {ClarityModule} from '@clr/angular';
 
 import {AlertType} from '../alerts/alert.type';
@@ -91,20 +91,13 @@ export class AlertComponent {
    */
   closed = model(false);
 
-  /**
-   * Emits when the alert is closed (`true`) or reopened (`false`).
-   * Fires after a user dismisses the alert or after a controlled `[(closed)]` change.
-   */
-  closedChange = output<boolean>();
-
   constructor() {
     inject(ClrLiftI18nService).loadTranslationsForComponent('alert', alertTranslations);
   }
 
-  /** Relays Clarity's close/open event to the controlled `closed` model and `closedChange` output. */
+  /** Relays Clarity's close/open event to the controlled `closed` model; `model()` provides `closedChange`. */
   protected onClosedChange(closed: boolean): void {
     this.closed.set(closed);
-    this.closedChange.emit(closed);
   }
 
   /**

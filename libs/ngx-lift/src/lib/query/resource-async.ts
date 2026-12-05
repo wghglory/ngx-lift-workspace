@@ -596,6 +596,7 @@ export function resourceAsync<T, P, E = Error>(
   const isCurrent = (operation: Operation) => !disposed && currentOperation === operation;
   const reportHandlerError = (error: unknown) => {
     // Preserve the observer contract: a throwing user handler is reported asynchronously.
+    // Tested contract: `throwOnError` rethrows asynchronously via this path.
     setTimeout(() => {
       throw error;
     });

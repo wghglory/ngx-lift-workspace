@@ -178,6 +178,7 @@ export class QueryDevtoolsComponent {
       this.select(null);
       this.snapshot.set(null);
       this.stopResize?.();
+      this.clearCopyNotice();
     });
     this.translationService.loadTranslationsForComponent('queryDevtools', queryDevtoolsTranslations);
     effect(() => {

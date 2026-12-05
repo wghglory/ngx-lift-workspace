@@ -3,18 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
   NgZone,
-  OnInit,
   output,
 } from '@angular/core';
 import {ClarityIcons, timesIcon} from '@clr/angular/icon';
 import {ClarityModule} from '@clr/angular';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {timer} from 'rxjs';
-import {take} from 'rxjs/operators';
+import {Subscription, timer} from 'rxjs';
 
 import {TranslatePipe} from '../../pipes/translate.pipe';
 import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
@@ -40,7 +38,7 @@ ClarityIcons.addIcons(timesIcon);
     '(animate.leave)': '$event.animationComplete()',
   },
 })
-export class ToastComponent implements OnInit, AfterViewInit {
+export class ToastComponent implements AfterViewInit {
   private element = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyRef = inject(DestroyRef);
   private ngZone = inject(NgZone);
@@ -64,13 +62,16 @@ export class ToastComponent implements OnInit, AfterViewInit {
   disableAutoClose = false;
   private isHovering = false;
   private hasFocusWithin = false;
+  private autoCloseSubscription?: Subscription;
 
   constructor() {
     this.translationService.loadTranslationsForComponent('toast', toastTranslations);
-  }
-
-  ngOnInit() {
-    this.setUpTimer();
+    // Re-arm the auto-close timer whenever the timeout input changes; `take(1)` timers are
+    // cancelled explicitly so a changed timeout can never fire the stale deadline.
+    effect(() => {
+      this.scheduleAutoClose(this.timeoutSeconds());
+    });
+    this.destroyRef.onDestroy(() => this.autoCloseSubscription?.unsubscribe());
   }
 
   ngAfterViewInit() {
@@ -97,21 +98,20 @@ export class ToastComponent implements OnInit, AfterViewInit {
     this.closed.emit(userClosed);
   }
 
-  private setUpTimer() {
-    if (this.timeoutSeconds() > 0) {
-      this.ngZone.runOutsideAngular(() => {
-        timer(this.timeoutSeconds() * multiply(1000))
-          .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-          .subscribe(() => {
-            this.ngZone.run(() => {
-              if (this.disableAutoClose) {
-                this.setUpTimer();
-                return;
-              }
-              this.close();
-            });
-          });
-      });
-    }
+  private scheduleAutoClose(timeoutSeconds: number) {
+    this.autoCloseSubscription?.unsubscribe();
+    this.autoCloseSubscription = undefined;
+    if (timeoutSeconds <= 0) return;
+    this.autoCloseSubscription = this.ngZone.runOutsideAngular(() =>
+      timer(timeoutSeconds * multiply(1000)).subscribe(() => {
+        this.ngZone.run(() => {
+          if (this.disableAutoClose) {
+            this.scheduleAutoClose(timeoutSeconds);
+            return;
+          }
+          this.close();
+        });
+      }),
+    );
   }
 }

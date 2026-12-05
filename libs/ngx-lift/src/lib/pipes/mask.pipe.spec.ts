@@ -22,10 +22,13 @@ describe('MaskPipe', () => {
     expect(result).toBe('example');
   });
 
-  it('should return the original value if unmaskedPrefixLength or unmaskedSuffixLength are negative', () => {
-    const options: MaskOptions = {unmaskedPrefixLength: -1, unmaskedSuffixLength: 2};
-    const result = pipe.transform('example', options);
-    expect(result).toBe('example');
+  it('should clamp negative lengths to zero instead of leaking the unmasked value', () => {
+    // Fail-safe: a negative unmasked length is treated as 0 so bad config never exposes data.
+    const prefixOptions: MaskOptions = {unmaskedPrefixLength: -1, unmaskedSuffixLength: 2};
+    expect(pipe.transform('example', prefixOptions)).toBe('*****le');
+
+    const suffixOptions: MaskOptions = {unmaskedPrefixLength: 2, unmaskedSuffixLength: -1};
+    expect(pipe.transform('example', suffixOptions)).toBe('ex*****');
   });
 
   it('should return the original value if masked is false', () => {

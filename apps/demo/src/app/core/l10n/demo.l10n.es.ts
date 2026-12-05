@@ -2432,6 +2432,11 @@ export const esTranslations: Record<string, string> = {
   'grid.firstName': 'Nombre',
   'grid.lastName': 'Apellido',
   'grid.email': 'Correo electrónico',
+  'grid.gender': 'Género',
+  'grid.noDataFound': 'No se encontraron datos',
+  'organizationExample.dtoIdOnly': 'Solo ID',
+  'organizationExample.dtoReference': 'Referencia',
+  'organizationExample.dtoFullEntity': 'Entidad completa',
   'home.claritySetup':
     'Para obtener orientación sobre el establecimiento de Clarity Design System en su proyecto, consulte el',
   'home.clarityDocumentation': 'Documentación del Sistema de Diseño Clarity',
