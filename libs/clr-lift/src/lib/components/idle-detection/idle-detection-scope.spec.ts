@@ -31,25 +31,19 @@ describe('IdleDetectionComponent state across scopes', () => {
     const fixture = TestBed.createComponent(IdleDetectionComponent);
     fixture.componentRef.setInput('idleDurationInSeconds', 1);
     fixture.componentRef.setInput('timeoutDurationInSeconds', 5);
-    let open: boolean | undefined;
-    let countdown: number | null | undefined;
-    const subscriptions = [
-      fixture.componentInstance.open$.subscribe((value) => (open = value)),
-      fixture.componentInstance.countdown$.subscribe((value) => (countdown = value)),
-    ];
+    const component = fixture.componentInstance;
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(1000);
     fixture.detectChanges();
-    expect(open).toBe(true);
-    expect(countdown).toBe(5);
+    expect(component.open()).toBe(true);
+    expect(component.countdown()).toBe(5);
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull();
     fixture.componentRef.setInput('scoped', true);
     fixture.detectChanges();
     TestBed.tick();
-    expect(open).toBe(false);
-    expect(countdown).toBeNull();
+    expect(component.open()).toBe(false);
+    expect(component.countdown()).toBeNull();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
-    subscriptions.forEach((subscription) => subscription.unsubscribe());
     fixture.destroy();
   });
 
@@ -59,17 +53,11 @@ describe('IdleDetectionComponent state across scopes', () => {
     service.startWatching();
     await vi.advanceTimersByTimeAsync(2000);
     const fixture = TestBed.createComponent(IdleDetectionComponent);
-    let open: boolean | undefined;
-    let countdown: number | null | undefined;
-    const subscriptions = [
-      fixture.componentInstance.open$.subscribe((value) => (open = value)),
-      fixture.componentInstance.countdown$.subscribe((value) => (countdown = value)),
-    ];
+    const component = fixture.componentInstance;
     fixture.detectChanges();
-    expect(open).toBe(true);
-    expect(countdown).toBe(4);
+    expect(component.open()).toBe(true);
+    expect(component.countdown()).toBe(4);
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull();
-    subscriptions.forEach((subscription) => subscription.unsubscribe());
     fixture.destroy();
   });
 

@@ -1,4 +1,3 @@
-import {AsyncPipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +10,7 @@ import {
   output,
   runInInjectionContext,
 } from '@angular/core';
-import {toObservable} from '@angular/core/rxjs-interop';
+import {toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {ClarityModule} from '@clr/angular';
 import {IdleDetectionConfig, IdleDetectionService, isEmpty, pickBy} from 'ngx-lift';
 import {map, merge, Subject, switchMap, tap} from 'rxjs';
@@ -22,7 +21,7 @@ import {idleDetectionTranslations} from './idle-detection.l10n';
 
 @Component({
   selector: 'cll-idle-detection',
-  imports: [ClarityModule, TranslatePipe, AsyncPipe],
+  imports: [ClarityModule, TranslatePipe],
   templateUrl: './idle-detection.component.html',
   styleUrl: './idle-detection.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +58,7 @@ export class IdleDetectionComponent implements OnInit {
     map((isScoped) => (isScoped ? this.getOrCreateScopedService() : this.rootIdleDetectionService)),
   );
 
-  open$ = this.activeService$.pipe(
+  private readonly open$ = this.activeService$.pipe(
     switchMap((service) =>
       merge(
         service.observeState().pipe(map((state) => state.isCountingDown)),
@@ -77,9 +76,15 @@ export class IdleDetectionComponent implements OnInit {
     ),
   );
 
-  countdown$ = this.activeService$.pipe(
+  private readonly countdown$ = this.activeService$.pipe(
     switchMap((service) => service.observeState().pipe(map((state) => state.countdown))),
   );
+
+  /** Whether the countdown dialog is open; `undefined` until the active service emits its first state. */
+  readonly open = toSignal(this.open$);
+
+  /** Seconds left in the countdown phase; `null` outside it. */
+  readonly countdown = toSignal(this.countdown$);
 
   constructor() {
     this.translationService.loadTranslationsForComponent('idleDetection', idleDetectionTranslations);

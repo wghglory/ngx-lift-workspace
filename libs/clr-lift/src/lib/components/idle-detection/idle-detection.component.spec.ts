@@ -1,4 +1,5 @@
 import {flushEffects} from '../../../test-setup';
+import {effect} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideNoopAnimations} from '@angular/platform-browser/animations';
 import {IdleDetectionService, IdleDetectionState} from 'ngx-lift';
@@ -134,56 +135,40 @@ describe('IdleDetectionComponent', () => {
     expect(timeoutSpy).toHaveBeenCalled();
   });
 
-  it('should update open$ when idleEnd event occurs', async () => {
-    let openValue: boolean | undefined;
-    const subscription = component.open$.subscribe((value) => {
-      openValue = value;
-    });
-
+  it('should open when idleEnd event occurs', async () => {
     idleEndSubject.next();
     await flushEffects(100);
 
-    expect(openValue).toBe(true);
-    subscription.unsubscribe();
+    expect(component.open()).toBe(true);
   });
 
-  it('should update open$ when timeoutEnd event occurs', async () => {
-    let openValue: boolean | undefined;
-    const subscription = component.open$.subscribe((value) => {
-      openValue = value;
-    });
+  it('should close when timeoutEnd event occurs', async () => {
+    idleEndSubject.next();
+    await flushEffects(100);
+    expect(component.open()).toBe(true);
 
     timeoutEndSubject.next();
     await flushEffects(100);
 
-    expect(openValue).toBe(false);
-    subscription.unsubscribe();
+    expect(component.open()).toBe(false);
   });
 
-  it('should update open$ when closeSubject emits', async () => {
-    let openValue: boolean | undefined;
-    const subscription = component.open$.subscribe((value) => {
-      openValue = value;
-    });
+  it('should close when closeSubject emits', async () => {
+    idleEndSubject.next();
+    await flushEffects(100);
+    expect(component.open()).toBe(true);
 
     component['closeSubject'].next();
     await flushEffects(100);
 
-    expect(openValue).toBe(false);
-    subscription.unsubscribe();
+    expect(component.open()).toBe(false);
   });
 
   it('should emit countdown values', async () => {
-    let countdownValue: number | null | undefined;
-    const subscription = component.countdown$.subscribe((value) => {
-      countdownValue = value;
-    });
-
     countdownSubject.next(10);
     await flushEffects(100);
 
-    expect(countdownValue).toBe(10);
-    subscription.unsubscribe();
+    expect(component.countdown()).toBe(10);
   });
 
   it('should keep me signed in and reset timer', async () => {
@@ -208,28 +193,24 @@ describe('IdleDetectionComponent', () => {
     expect(clearSpy).toHaveBeenCalled();
   });
 
-  it('should handle multiple open$ emissions', async () => {
-    const openValues: boolean[] = [];
-    const subscription = component.open$.subscribe((value) => {
-      openValues.push(value);
-    });
-
+  it('should handle multiple open emissions', async () => {
     idleEndSubject.next();
     await flushEffects(100);
+    expect(component.open()).toBe(true);
+
     component['closeSubject'].next();
     await flushEffects(100);
+    expect(component.open()).toBe(false);
+
     timeoutEndSubject.next();
     await flushEffects(100);
-
-    expect(openValues.length).toBeGreaterThan(0);
-    subscription.unsubscribe();
+    expect(component.open()).toBe(false);
   });
 
   it('should handle countdown sequence', async () => {
-    const countdownValues: (number | null)[] = [];
-    const subscription = component.countdown$.subscribe((value) => {
-      countdownValues.push(value);
-    });
+    expect(component.countdown()).toBe(null);
+    const countdownValues: (number | null | undefined)[] = [];
+    TestBed.runInInjectionContext(() => effect(() => countdownValues.push(component.countdown())));
 
     countdownSubject.next(5);
     await flushEffects(100);
@@ -238,8 +219,7 @@ describe('IdleDetectionComponent', () => {
     countdownSubject.next(3);
     await flushEffects(100);
 
-    expect(countdownValues).toEqual([null, 5, 4, 3]);
-    subscription.unsubscribe();
+    expect(countdownValues).toEqual([5, 4, 3]);
   });
 });
 

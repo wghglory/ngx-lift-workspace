@@ -1,4 +1,3 @@
-import {AsyncPipe} from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -14,7 +13,7 @@ import {
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {ClarityModule, ClrTimelineStepState} from '@clr/angular';
 import {createAsyncState, isEqual} from 'ngx-lift';
 import {
@@ -41,7 +40,7 @@ import {TimelineWizardService} from './timeline-wizard.service';
 
 @Component({
   selector: 'cll-timeline-wizard',
-  imports: [ClarityModule, TranslatePipe, AsyncPipe],
+  imports: [ClarityModule, TranslatePipe],
   providers: [TimelineWizardService],
   templateUrl: './timeline-wizard.component.html',
   styleUrls: ['./timeline-wizard.component.scss'],
@@ -131,8 +130,8 @@ export class TimelineWizardComponent implements AfterViewInit {
       );
     }),
     // Step errors are settled inside `createAsyncState`; this guard keeps the outer stream alive
-    // for unexpected faults (e.g. a missing component reference) so the AsyncPipe subscription
-    // on the Next button never dies. The error is surfaced on the timeline step instead.
+    // for unexpected faults (e.g. a missing component reference) so the Next button's
+    // `nextState` signal never dies. The error is surfaced on the timeline step instead.
     catchError((err) => {
       this.setStepAsError(err);
       return of({status: 'error' as const, isLoading: false, error: err, data: null});
@@ -140,6 +139,9 @@ export class TimelineWizardComponent implements AfterViewInit {
     takeUntilDestroyed(this.destroyRef),
     shareReplay({bufferSize: 1, refCount: true}),
   );
+
+  /** Latest async state of the current step transition; `undefined` until the first Next click. */
+  readonly nextState = toSignal(this.next$);
 
   constructor() {
     this.translationService.loadTranslationsForComponent('timeline-wizard', timelineWizardTranslations);

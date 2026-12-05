@@ -1,7 +1,7 @@
-<clr-modal [clrModalOpen]="(open$ | async) === true" [clrModalClosable]="false">
+<clr-modal [clrModalOpen]="open() === true" [clrModalClosable]="false">
   <h3 class="modal-title">{{ 'idleDetection.title' | translate }}</h3>
   <div class="modal-body">
-    <p cds-text>{{ 'idleDetection.description' | translate: (countdown$ | async) }}</p>
+    <p cds-text>{{ 'idleDetection.description' | translate: countdown() }}</p>
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-primary" (click)="keepMeSignedIn()">

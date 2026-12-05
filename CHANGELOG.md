@@ -17,6 +17,13 @@ recorded for the affected releases.
 - `ToastService` exposes its notification list as the `toasts` signal instead of the `toasts$` observable, and the toast
   container reads that signal directly. Consumers rendering toasts from `toasts$` should switch to `toasts()` (template:
   `@for (toast of service.toasts(); ...)`).
+- `cll-idle-detection` exposes its dialog state as the `open` and `countdown` signals instead of the `open$` and
+  `countdown$` observables, and its template reads the signals instead of using `AsyncPipe`. Consumers reading
+  `open$`/`countdown$` programmatically should switch to `open()`/`countdown()`. Inputs, outputs and runtime behavior
+  are unchanged.
+- `cll-timeline-wizard` binds the Next button's loading state to the new `nextState` signal instead of an `AsyncPipe`
+  subscription on `next$`. The `next$` pipeline stays the public transition stream, and step components keep overriding
+  `next$`; no template or step-component API changes.
 
 ### Fixed
 
