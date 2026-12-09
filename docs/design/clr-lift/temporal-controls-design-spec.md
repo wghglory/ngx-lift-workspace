@@ -21,16 +21,23 @@ and disabled-day predicates are not in this slice.
 
 ### What already works, and where the gap is
 
-Checked the installed Clarity 18.4.0 on Angular 21.2.25 using an en-US Angular TestBed host in jsdom. The first row uses
-a standalone binding (no form control); the other rows use a separate reactive input in Clarity text mode with
-`min="2026-12-01"` and `max="2026-12-31"`. For typed input, focus the field, enter the text, dispatch input/change, then
-blur and inspect both the displayed text and the form control. These observations are not a browser UX test.
+Checked the workspace baseline (Clarity 18.4.0) and repeated the probes with the published 18.5.1 packages on Angular
+21.2.25 using an en-US Angular TestBed host in jsdom. Results were identical. The first row uses a standalone binding
+(no form control); the other rows use a separate reactive input in Clarity text mode with `min="2026-12-01"` and
+`max="2026-12-31"`. For typed input, focus the field, enter the text, dispatch input/change, then blur and inspect both
+the displayed text and the form control. These observations are not a browser UX test.
 
 | Probe                                       | Observed in UTC, America/Los_Angeles and Asia/Shanghai                                                                                                                                                                                                                                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bind the string `2026-12-01` to `[clrDate]` | Displays December 1 in UTC and Shanghai, **November 30 in Los Angeles**. The [string setter](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/date-input.ts) constructs a JS Date before reading its local fields.                                                                    |
+| Bind the string `2026-12-01` to `[clrDate]` | Displays December 1 in UTC and Shanghai, **November 30 in Los Angeles**. The [string setter](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/date-input.ts) constructs a JS Date before reading its local fields.                                                                    |
 | Enter `12/01/2026` or `12/31/2026`          | Both valid. The form holds the display string, not an ISO calendar date. November 30 and January 1 of the following year produce `min` and `max` respectively. Reuse Clarity's inclusive picker limits.                                                                                                                          |
-| Enter `02/30/2026` or `bogus`               | Both remain visible and become the form value, with no control errors. Clarity's [single-date validator](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/date-input.validator.ts) checks bounds only for parsed dates. An error container alone cannot signal a missing parse error. |
+| Enter `02/30/2026` or `bogus`               | Both remain visible and become the form value, with no control errors. Clarity's [single-date validator](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/date-input.validator.ts) checks bounds only for parsed dates. An error container alone cannot signal a missing parse error. |
+
+The
+[Clarity 18.5.1 guide](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/GUIDE.md)
+documents two distinct bindings: a localized string for Angular forms, or a Date object for `[(clrDate)]`. The ISO
+string probe tests a shortcut, not a zone shift in the documented Date-object binding. The guide also explicitly leaves
+unparseable text to a caller-supplied validator. Upgrading alone therefore does not supply the proposed contract.
 
 **Prefer composition when possible.** A
 [native date input](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/date) already returns a
@@ -63,11 +70,11 @@ calendar grid is justified.
   parsing, error association, touch/focus on picker dismissal and reset with typed forms and ngModel. If public
   composition cannot preserve these semantics, revisit the design instead of using private Clarity services.
 - **Cases that could rule out composition:** Clarity
-  [selects native input on narrow mobile devices](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/providers/datepicker-enabled.service.ts).
+  [selects native input on narrow mobile devices](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/providers/datepicker-enabled.service.ts).
   Exercise this mode with a mobile user agent and viewport: partial entry must not clear a committed date. If the
   browser hides the draft, agree on a native-mode alternative rather than promising desktop behavior. Also round-trip
   the skipped local day above and years such as 0099 and 0500: Clarity’s
-  [year parser](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/utils/date-utils.ts)
+  [year parser](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/utils/date-utils.ts)
   expands or rejects these years. If exact round trips are impossible, explicitly narrow the supported domain before
   implementation.
 - **Acceptance for the slice:** repeat the round trip, invalid → corrected → cleared, reset and inclusive-bound cases
