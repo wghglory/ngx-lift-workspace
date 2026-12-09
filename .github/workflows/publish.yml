@@ -6,6 +6,12 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
+      release_commit:
+        description: Published commit SHA to backfill on GitHub only (leave dry_run enabled)
+        type: string
+      release_tag:
+        description: Optional original tag for a GitHub-only backfill; must already exist
+        type: string
       dry_run:
         description: 'Verify publication without publishing packages or modifying Git'
         required: true
@@ -56,22 +62,35 @@ jobs:
         env:
           RELEASE_EVENT: ${{ github.event_name }}
           RELEASE_DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          if [[ -n "$RELEASE_COMMIT" || -n "$RELEASE_TAG" ]]; then
+            if [[ "$RELEASE_DRY_RUN" != true || ! "$RELEASE_COMMIT" =~ ^[a-f0-9]{40}$ ]]; then
+              echo "::error::A GitHub-only backfill requires dry_run=true and the full release_commit SHA."
+              exit 1
+            fi
+            exit 0
+          fi
           if [ "$RELEASE_EVENT" = "workflow_dispatch" ] && [ "$RELEASE_DRY_RUN" != "true" ] && [ "$RELEASE_VERSION" != "skip" ]; then
             echo "::error::Merge a version/changelog PR first, then publish with version=skip or push its reviewed release tags. Other version choices are dry-run previews only."
             exit 1
           fi
   quality:
     needs: release-inputs
+    if: inputs.release_commit == ''
     uses: ./.github/workflows/quality.yml
     secrets: inherit
   publish:
     needs: quality
     name: Publish
+    outputs:
+      commit: ${{ steps.publish-reviewed.outputs.commit }}
+      projects: ${{ steps.publish-reviewed.outputs.projects }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
       id-token: write
 
     steps:
@@ -174,44 +193,13 @@ jobs:
           path: dist/libs/
           if-no-files-found: error
 
-      - name: Publish reviewed versions (manual trigger)
-        id: publish-manual
-        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
+      - name: Publish reviewed versions
+        id: publish-reviewed
+        if: github.event_name == 'push' || !inputs.dry_run
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          # clr-lift peers on ngx-lift, so publish the core package first when both are selected.
-          if [ -z "$PROJECT_FLAG" ]; then
-            pnpm nx release publish --projects=ngx-lift --registry=https://registry.npmjs.org/
-            pnpm nx release publish --projects=clr-lift --registry=https://registry.npmjs.org/
-          else
-            pnpm nx release publish ${{ env.PROJECT_FLAG }} --registry=https://registry.npmjs.org/
-          fi
-
-      - name: Publish from tag
-        id: publish-tag
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          # clr-lift peers on ngx-lift, so publish the core package first when both are selected.
-          if [ -z "$PROJECT_FLAG" ]; then
-            pnpm nx release publish --projects=ngx-lift --registry=https://registry.npmjs.org/
-            pnpm nx release publish --projects=clr-lift --registry=https://registry.npmjs.org/
-          else
-            pnpm nx release publish ${{ env.PROJECT_FLAG }} --registry=https://registry.npmjs.org/
-          fi
-
-      - name: Create GitHub Release
-        id: github-release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
-        with:
-          generateReleaseNotes: true
-          makeLatest: true
-          allowUpdates: true
+        run: bash .github/scripts/publish-reviewed.sh
 
       - name: Generate Publish Summary
         if: always()
@@ -226,28 +214,24 @@ jobs:
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               PUBLISH_STATUS="${{ steps.publish-dry-run.outcome }}"
             else
-              PUBLISH_STATUS="${{ steps.publish-manual.outcome }}"
+              PUBLISH_STATUS="${{ steps.publish-reviewed.outcome }}"
             fi
             VERSION_TYPE="$RELEASE_VERSION"
             PROJECT="$RELEASE_PROJECT"
             TRIGGER_INFO="**Dry run**: ${{ inputs.dry_run }}<br>**Version Type**: \`$VERSION_TYPE\`<br>**Project**: \`$PROJECT\`"
           else
-            PUBLISH_STATUS="${{ steps.publish-tag.outcome }}"
-            TAG="${{ github.ref }}"
+            PUBLISH_STATUS="${{ steps.publish-reviewed.outcome }}"
+            TAG="$GITHUB_REF"
             TRIGGER_INFO="**Tag**: \`$TAG\`"
           fi
-
-          RELEASE_STATUS="${{ steps.github-release.outcome }}"
 
           BUILD_ICON=$(get_status_icon "$BUILD_STATUS")
           TEST_ICON=$(get_status_icon "$TEST_STATUS")
           PUBLISH_ICON=$(get_status_icon "$PUBLISH_STATUS")
-          RELEASE_ICON=$(get_status_icon "$RELEASE_STATUS")
 
           BUILD_BADGE=$(get_status_badge "$BUILD_STATUS")
           TEST_BADGE=$(get_status_badge "$TEST_STATUS")
           PUBLISH_BADGE=$(get_status_badge "$PUBLISH_STATUS")
-          RELEASE_BADGE=$(get_status_badge "$RELEASE_STATUS")
 
           cat >> $GITHUB_STEP_SUMMARY << EOF
           # 📦 Library Publishing Summary
@@ -276,7 +260,6 @@ jobs:
           | Step | Status | Description |
           |------|--------|-------------|
           | 📦 **Publish to NPM** | $PUBLISH_ICON $PUBLISH_BADGE | Publish libraries to npm registry |
-          $([ "$EVENT" = "push" ] && echo "| 🏷️ **GitHub Release** | $RELEASE_ICON $RELEASE_BADGE | Create GitHub release from tag |" || echo "")
 
           ---
 
@@ -285,3 +268,25 @@ jobs:
           $([ "$BUILD_STATUS" = "success" ] && [ "$TEST_STATUS" = "success" ] && [ "$PUBLISH_STATUS" = "success" ] && echo "### ✅ Release workflow completed successfully (dry run: ${{ inputs.dry_run }})" || echo "### ⚠️ Publishing did not complete successfully. Check logs for details.")
 
           EOF
+
+  github-release:
+    needs: [release-inputs, publish]
+    if:
+      ${{ !cancelled() && needs.release-inputs.result == 'success' && (inputs.release_commit != '' ||
+      (needs.publish.result == 'success' && needs.publish.outputs.projects != '')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Record published versions on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ inputs.release_commit || needs.publish.outputs.commit }}
+          RELEASE_PROJECTS: ${{ inputs.release_commit != '' && inputs.project || needs.publish.outputs.projects }}
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+        run: bash .github/scripts/record-release.sh
