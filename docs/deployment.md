@@ -27,10 +27,10 @@ to publish those reviewed versions, or push their reviewed release tags. Other w
 previews only. The workflow uses the official npm registry and checks credentials. Review behavioral compatibility and
 dependent package peer ranges using the version policy below before publication.
 
-Successful real manual and tag-triggered publishes create a GitHub Release. If npm publication succeeded but the
-GitHub Release is missing, dispatch the workflow with `release_commit` set to the full published commit SHA,
-`dry_run=true`, and the matching project selection. This recovery path verifies the selected versions against npm
-`latest` and creates the GitHub record without republishing. Do not push a tag to backfill a release.
+Successful real manual and tag-triggered publishes create a GitHub Release. If npm publication succeeded but the GitHub
+Release is missing, dispatch the workflow with `release_commit` set to the full published commit SHA, `dry_run=true`,
+and the matching project selection. This recovery path verifies the selected versions against npm `latest` and creates
+the GitHub record without republishing. Do not push a tag to backfill a release.
 
 ### Release checklist
 

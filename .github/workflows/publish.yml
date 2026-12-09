@@ -279,7 +279,9 @@ jobs:
 
   github-release:
     needs: publish
-    if: ${{ !cancelled() && (needs.publish.result == 'success' && (github.event_name == 'push' || !inputs.dry_run) || (inputs.dry_run && inputs.release_commit != '')) }}
+    if:
+      ${{ !cancelled() && (needs.publish.result == 'success' && (github.event_name == 'push' || !inputs.dry_run) ||
+      (inputs.dry_run && inputs.release_commit != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
