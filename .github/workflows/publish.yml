@@ -6,6 +6,9 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
+      release_commit:
+        description: Published commit SHA to backfill on GitHub only (leave dry_run enabled)
+        type: string
       dry_run:
         description: 'Verify publication without publishing packages or modifying Git'
         required: true
@@ -49,6 +52,7 @@ env:
 
 jobs:
   release-inputs:
+    if: inputs.release_commit == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -71,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
       id-token: write
 
     steps:
@@ -204,15 +208,6 @@ jobs:
             pnpm nx release publish ${{ env.PROJECT_FLAG }} --registry=https://registry.npmjs.org/
           fi
 
-      - name: Create GitHub Release
-        id: github-release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
-        with:
-          generateReleaseNotes: true
-          makeLatest: true
-          allowUpdates: true
-
       - name: Generate Publish Summary
         if: always()
         run: |
@@ -237,17 +232,14 @@ jobs:
             TRIGGER_INFO="**Tag**: \`$TAG\`"
           fi
 
-          RELEASE_STATUS="${{ steps.github-release.outcome }}"
 
           BUILD_ICON=$(get_status_icon "$BUILD_STATUS")
           TEST_ICON=$(get_status_icon "$TEST_STATUS")
           PUBLISH_ICON=$(get_status_icon "$PUBLISH_STATUS")
-          RELEASE_ICON=$(get_status_icon "$RELEASE_STATUS")
 
           BUILD_BADGE=$(get_status_badge "$BUILD_STATUS")
           TEST_BADGE=$(get_status_badge "$TEST_STATUS")
           PUBLISH_BADGE=$(get_status_badge "$PUBLISH_STATUS")
-          RELEASE_BADGE=$(get_status_badge "$RELEASE_STATUS")
 
           cat >> $GITHUB_STEP_SUMMARY << EOF
           # 📦 Library Publishing Summary
@@ -276,7 +268,6 @@ jobs:
           | Step | Status | Description |
           |------|--------|-------------|
           | 📦 **Publish to NPM** | $PUBLISH_ICON $PUBLISH_BADGE | Publish libraries to npm registry |
-          $([ "$EVENT" = "push" ] && echo "| 🏷️ **GitHub Release** | $RELEASE_ICON $RELEASE_BADGE | Create GitHub release from tag |" || echo "")
 
           ---
 
@@ -285,3 +276,59 @@ jobs:
           $([ "$BUILD_STATUS" = "success" ] && [ "$TEST_STATUS" = "success" ] && [ "$PUBLISH_STATUS" = "success" ] && echo "### ✅ Release workflow completed successfully (dry run: ${{ inputs.dry_run }})" || echo "### ⚠️ Publishing did not complete successfully. Check logs for details.")
 
           EOF
+
+  github-release:
+    needs: publish
+    if: ${{ !cancelled() && (needs.publish.result == 'success' && (github.event_name == 'push' || !inputs.dry_run) || (inputs.dry_run && inputs.release_commit != '')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Record published versions on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ inputs.release_commit || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_COMMIT" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "::error::Use the full SHA of the published commit."
+            exit 1
+          fi
+
+          version() {
+            gh api "repos/$GITHUB_REPOSITORY/contents/libs/$1/package.json?ref=$RELEASE_COMMIT" \
+              -H 'Accept: application/vnd.github.raw+json' | jq -er .version
+          }
+
+          project="$RELEASE_PROJECT"
+          if [[ "$GITHUB_REF_NAME" == ngx-lift@* || "$GITHUB_REF_NAME" == clr-lift@* ]] && [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            project="${GITHUB_REF_NAME%@*}"
+          fi
+
+          case "$project" in
+            all)
+              ngx_version=$(version ngx-lift)
+              clr_version=$(version clr-lift)
+              test "$(npm view ngx-lift@latest version --registry=https://registry.npmjs.org/)" = "$ngx_version"
+              test "$(npm view clr-lift@latest version --registry=https://registry.npmjs.org/)" = "$clr_version"
+              tag="v$ngx_version"
+              title="ngx-lift $ngx_version / clr-lift $clr_version"
+              ;;
+            ngx-lift|clr-lift)
+              package_version=$(version "$project")
+              test "$(npm view "$project@latest" version --registry=https://registry.npmjs.org/)" = "$package_version"
+              tag="$project@$package_version"
+              title="$project $package_version"
+              ;;
+          esac
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub release $tag already exists."
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_COMMIT" \
+              --title "$title" --generate-notes --latest
+          fi
