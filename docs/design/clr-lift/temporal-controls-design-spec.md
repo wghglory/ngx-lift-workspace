@@ -3,12 +3,67 @@
 Owner: clr-lift maintainers. Package: clr-lift. Approval: feature API pending; template/contract coverage updated
 October 17, 2026.
 
-Status: **Draft; API approval pending**. Updated October 17, 2026. New selectors and types are proposed.
+Status: **Draft; API approval pending**. Date-only review updated December 9, 2026. New selectors and types are
+proposed.
 
 ## Applicable contracts
 
 Temporal values, parsing/validation, CVA, calendar keyboard/focus and localization apply. Date-only, wall-time and
 instant semantics are separate; visible-range requests need cancellation, not a scheduling engine.
+
+## First slice: one calendar date
+
+**Decision (2026-12-09): proceed to API review for the date-only field, not a new calendar widget.** An
+archive-retention editor illustrates the need: it preloads an expiry, edits a localized date with a lower bound, and
+converts the result to an end-of-day instant on save. The reusable part is editing one calendar day; the cutoff time and
+zone belong to the application. A date range, time selection, zoned date-time, calendar view, presets and disabled-day
+predicates are not in this slice.
+
+### What already works, and where the gap is
+
+Checked the installed Clarity 18.4.0 on Angular 21.2.25 using an en-US Angular TestBed host in jsdom. The first row uses
+a standalone binding (no form control); the other rows use a separate reactive input in Clarity text mode with
+`min="2026-12-01"` and `max="2026-12-31"`. For typed input, focus the field, enter the text, dispatch input/change, then
+blur and inspect both the displayed text and the form control. These observations are not a browser UX test.
+
+| Probe                                       | Observed in UTC, America/Los_Angeles and Asia/Shanghai                                                                                                                                                                                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bind the string `2026-12-01` to `[clrDate]` | Displays December 1 in UTC and Shanghai, **November 30 in Los Angeles**. The [string setter](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/date-input.ts) constructs a JS Date before reading its local fields.                                                                    |
+| Enter `12/01/2026` or `12/31/2026`          | Both valid. The form holds the display string, not an ISO calendar date. November 30 and January 1 of the following year produce `min` and `max` respectively. Reuse Clarity's inclusive picker limits.                                                                                                                          |
+| Enter `02/30/2026` or `bogus`               | Both remain visible and become the form value, with no control errors. Clarity's [single-date validator](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/date-input.validator.ts) checks bounds only for parsed dates. An error container alone cannot signal a missing parse error. |
+
+**Prefer composition when possible.** A
+[native date input](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/date) already returns a
+normalized date string and enforces inclusive bounds through browser validity. Use it if its browser-controlled editing
+is acceptable; it does not expose arbitrary malformed text as a draft value. The existing
+[dateRangeValidator](../../../libs/ngx-lift/src/lib/validators/date-range.validator.ts) can validate a canonical date
+with both inclusive flags enabled. It does not own display text or parse a draft according to the active Clarity locale.
+Neither a second range validator nor another calendar grid is justified.
+
+### Proposed contract for review (not an export)
+
+| Proposed symbol                                     | Added value                                                                                                                                            | Admission decision                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `DatePickerComponent` (`cll-date-picker`, clr-lift) | Keeps the localized draft separate from the nullable ISO form value and exposes parse failures to the parent form, without replacing Clarity's picker. | Proceed to spec; verify public composition before implementation. No new dependency, global DOM changes, or public parser. |
+
+- **Write and submit:** a typed Angular 21 form binds `string | null` (a Gregorian `YYYY-MM-DD` or no date). Typing or
+  picking the same valid day commits the same string in every zone. Do not parse that string as an instant or derive it
+  by slicing a local date's UTC serialization.
+- **Invalid draft:** after a valid December 1, typing February 30 leaves the text visible and the last committed day
+  unchanged. The parent control becomes invalid even though its value did not change; expose a parse error distinct from
+  required and bounds errors. Show an associated localized error on blur or attempted submit. A corrected day clears the
+  parse error; clearing commits null and lets the parent's required validator decide. Reset discards the draft.
+- **Bounds:** min and max are calendar dates; equality is valid, including min = max. A parsed but out-of-bounds day
+  stays visible as the canonical form value with a bounds error (no clamping); changing a bound revalidates it without
+  changing its value. Consumers submit only valid forms.
+- **Before implementation:** verify that public Clarity inputs, outputs and native input events suffice for both typed
+  entry and picker selection. A null date output alone cannot distinguish clear from malformed text. Confirm locale
+  parsing, error association, touch/focus on picker dismissal and reset with typed forms and ngModel. If public
+  composition cannot preserve these semantics, revisit the design instead of using private Clarity services.
+- **Acceptance for the slice:** repeat the round trip, invalid → corrected → cleared, reset and inclusive-bound cases
+  with a real form in Chromium, Firefox and WebKit; include UTC, a positive and a negative offset, and day-first and
+  month-first locales. Verify keyboard entry, announced errors and localized copy under the existing accessibility and
+  language contract. No wrapper, browser results or human acceptance are claimed by this review.
 
 ## Background
 
