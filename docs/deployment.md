@@ -27,10 +27,16 @@ to publish those reviewed versions, or push their reviewed release tags. Other w
 previews only. The workflow uses the official npm registry and checks credentials. Review behavioral compatibility and
 dependent package peer ranges using the version policy below before publication.
 
-Successful real manual and tag-triggered publishes create a GitHub Release. If npm publication succeeded but the GitHub
-Release is missing, dispatch the workflow with `release_commit` set to the full published commit SHA, `dry_run=true`,
-and the matching project selection. This recovery path verifies the selected versions against npm `latest` and creates
-the GitHub record without republishing. Do not push a tag to backfill a release.
+A real publish records only versions newly uploaded by that run. A single-package manual release uses
+`<package>@<version>`; a two-package manual release uses `v<ngx-version>-clr-lift-<clr-version>`, so bumping either
+package cannot collide with an earlier release. Tag-triggered publishes use the pushed tag. If npm already has every
+selected version, the workflow creates no release from the current commit.
+
+If npm publication succeeded but the GitHub Release is missing, dispatch with `release_commit` set to the full SHA that
+published the package(s), `dry_run=true`, and the matching project selection. For a tag-triggered publication, also set
+`release_tag` to the original tag; it must already point to that SHA. Leave it blank to generate a tag for a previously
+untagged manual publish. The recovery path verifies npm `latest` and does not republish. Do not push a tag to backfill a
+release.
 
 ### Release checklist
 
@@ -49,8 +55,8 @@ Complete these in order. A green build, a merged PR and a published npm version 
 5. Merge the reviewed version/changelog PR, then publish with `version=skip` and `dry_run=false`, or push the reviewed
    `ngx-lift@<version>` / `clr-lift@<version>` tags. Tag events always publish and are never dry runs.
 6. Confirm the GitHub release records and remote tags created by the publication workflow, with a link to the workflow
-   run as release evidence. Do not push a reviewed tag again after a manual `version=skip` publication; tag events
-   always publish and create release records.
+   run as release evidence. Do not push a reviewed tag again after a manual `version=skip` publication; tag events run
+   npm publication and are not a recovery mechanism.
 
 ## Version policy
 
