@@ -13,11 +13,11 @@ instant semantics are separate; visible-range requests need cancellation, not a 
 
 ## First slice: one calendar date
 
-**Decision (2026-12-09): proceed to API review for the date-only field, not a new calendar widget.** An
-archive-retention editor illustrates the need: it preloads an expiry, edits a localized date with a lower bound, and
-converts the result to an end-of-day instant on save. The reusable part is editing one calendar day; the cutoff time and
-zone belong to the application. A date range, time selection, zoned date-time, calendar view, presets and disabled-day
-predicates are not in this slice.
+**Decision (2026-12-09): proceed to API review for the date-only field, not a new calendar widget.** The reviewed
+downstream archive-retention editor preloads an expiry into a string form control, edits it with Clarity and a minimum
+date, and converts the result to an end-of-day instant on save. The reusable part is editing one calendar day; the
+cutoff time and zone belong to the application. A date range, time selection, zoned date-time, calendar view, presets
+and disabled-day predicates are not in this slice.
 
 ### What already works, and where the gap is
 
@@ -37,8 +37,10 @@ blur and inspect both the displayed text and the form control. These observation
 normalized date string and enforces inclusive bounds through browser validity. Use it if its browser-controlled editing
 is acceptable; it does not expose arbitrary malformed text as a draft value. The existing
 [dateRangeValidator](../../../libs/ngx-lift/src/lib/validators/date-range.validator.ts) can validate a canonical date
-with both inclusive flags enabled. It does not own display text or parse a draft according to the active Clarity locale.
-Neither a second range validator nor another calendar grid is justified.
+with both inclusive flags enabled when that day exists locally. It constructs a local Date: in Pacific/Apia, 2011-12-30
+normalizes to December 31. Do not use it to establish that a floating calendar date exists in every zone. It does not
+own display text or parse a draft according to the active Clarity locale. Neither a second range validator nor another
+calendar grid is justified.
 
 ### Proposed contract for review (not an export)
 
@@ -60,6 +62,14 @@ Neither a second range validator nor another calendar grid is justified.
   entry and picker selection. A null date output alone cannot distinguish clear from malformed text. Confirm locale
   parsing, error association, touch/focus on picker dismissal and reset with typed forms and ngModel. If public
   composition cannot preserve these semantics, revisit the design instead of using private Clarity services.
+- **Cases that could rule out composition:** Clarity
+  [selects native input on narrow mobile devices](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/providers/datepicker-enabled.service.ts).
+  Exercise this mode with a mobile user agent and viewport: partial entry must not clear a committed date. If the
+  browser hides the draft, agree on a native-mode alternative rather than promising desktop behavior. Also round-trip
+  the skipped local day above and years such as 0099 and 0500: Clarity’s
+  [year parser](https://github.com/vmware-clarity/ng-clarity/blob/v18.4.0/projects/angular/forms/datepicker/utils/date-utils.ts)
+  expands or rejects these years. If exact round trips are impossible, explicitly narrow the supported domain before
+  implementation.
 - **Acceptance for the slice:** repeat the round trip, invalid → corrected → cleared, reset and inclusive-bound cases
   with a real form in Chromium, Firefox and WebKit; include UTC, a positive and a negative offset, and day-first and
   month-first locales. Verify keyboard entry, announced errors and localized copy under the existing accessibility and
