@@ -3,8 +3,8 @@
 Owner: clr-lift maintainers. Package: clr-lift. Approval: feature API pending; template/contract coverage updated
 October 17, 2026.
 
-Status: **Draft; API approval pending**. Date-only review updated December 10, 2026. New selectors and types are
-proposed.
+Status: **Draft; API approval pending for the remaining temporal controls**. Date-only Clarity composition was rejected
+on December 11, 2026.
 
 ## Applicable contracts
 
@@ -13,11 +13,11 @@ instant semantics are separate; visible-range requests need cancellation, not a 
 
 ## First slice: one calendar date
 
-**Decision (2026-12-10). Admission is pending public-API feasibility.** The reviewed downstream archive-retention editor
-preloads an expiry into a string form control, edits it with Clarity and a minimum date, and converts the result to an
-end-of-day instant on save. The date field owns editing and validating one calendar day. The application owns the cutoff
-time and zone. Range, time, zoned date-time, calendar views, presets and disabled-day predicates remain outside this
-slice.
+**Decision (2026-12-11). Reject the proposed `cll-date-picker` composition for the current contract.** The reviewed
+downstream archive-retention editor preloads an expiry into a string form control, edits it with Clarity and a minimum
+date, and converts the result to an end-of-day instant on save. The date field owns editing and validating one calendar
+day. The application owns the cutoff time and zone. Range, time, zoned date-time, calendar views, presets and
+disabled-day predicates remain outside this slice.
 
 The downstream save-conversion function was checked in Node with `TZ=UTC`. It produced `2026-03-02T23:59:59.999Z` for
 `02/30/2026` and threw for `bogus`. An equivalent local-date conversion reproduces the rollover by constructing
@@ -65,11 +65,61 @@ rolls forward to December 31. Its round-trip check rejects that conversion with 
 representability. It also owns localized draft parsing and display. A second public range validator or calendar grid
 would duplicate existing capabilities.
 
-### Proposed contract for review (not an export)
+### Enter submission with a buffered date edit
 
-| Proposed symbol                                     | Added value                                                                                                          | Admission decision                                                                                                            |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `DatePickerComponent` (`cll-date-picker`, clr-lift) | Keeps a localized draft separate from the nullable calendar-day value and exposes parse failures to the owning form. | Pending. Demonstrate public Clarity composition for the acceptance cases before approving the API. Use existing dependencies. |
+A December 10, 2026 browser probe used Angular Forms 21.2.25, Angular Material 21.2.10 with its native date adapter, and
+Clarity 18.4.0 and 18.5.1 in text mode. A Reactive Forms host started at December 15, 2026, with inclusive bounds
+December 1–31. It pressed Enter on the focused input with November 30, January 1, or either bound in the editor. The
+`ngSubmit` handler recorded a save only when the form was valid. Chromium, Firefox and WebKit agreed.
+
+| Field                                                                                    | `updateOn: 'blur'`                                                                                                                                                                      | `updateOn: 'submit'`                                                                                                          |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Angular Material date input                                                              | The control kept December 15 and the save guard accepted it, even with an out-of-bounds date visible.                                                                                   | Angular synchronized the edited value before `ngSubmit`. The adjacent dates produced min/max errors and both endpoints saved. |
+| Clarity date input                                                                       | Enter updated the control to the displayed date. The adjacent dates produced min/max errors and both endpoints saved.                                                                   | The adjacent dates produced min/max errors and both endpoints saved.                                                          |
+| Private canonical-text prototype using Angular's value accessor and validator interfaces | The validator reported the visible edit's min/max error before blur while the owner still held December 15. Enter blocked both out-of-bounds saves. A valid edit still waited for blur. | Errors blocked both out-of-bounds saves. Angular synchronized each valid endpoint before `ngSubmit`.                          |
+
+The prototype also started with an out-of-bounds owner value and corrected the visible date to the lower bound. Enter
+still blocked the old value in blur mode. In submit mode it saved the corrected date.
+
+Follow [Angular Forms update timing](https://angular.dev/api/forms/AbstractControlOptions#updateOn) and use
+[HTML implicit submission](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission).
+Keep Material's separate parse, min and max errors and inclusive limits. A field-owned bounds error must account for the
+visible edit while Angular buffers the value. Preserve blur timing and use `updateOn: 'submit'` when a host must save
+the current valid edit on Enter before blur. Read validity and the payload from `ngSubmit`. The prototype verifies the
+public Angular forms mechanism with canonical text. Clarity composition and localized acceptance still need their own
+verification.
+
+### Public API feasibility result
+
+Checked Clarity 18.5.1 on Angular 21.2.25 in Chromium, Firefox and WebKit. The desktop probe used the documented
+`[clrDate]` Date input, `(clrDateChange)` and native input events. It did not inject Clarity's internal services.
+
+| Case                                                 | Observed result                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Desktop picker                                       | Selecting December 20 and applying emitted that day. Closing the picker with Cancel preserved the selection.                                                                                                                                                                                                           |
+| Mounted language switch with a focused invalid draft | The app preference changed from en-US to fr-FR, and the mounted field kept its draft and focus. Its hint remained `MM/DD/YYYY`, and correcting the draft to `31/12/2026` emitted null. A fresh field created with French `LOCALE_ID` used `DD/MM/YYYY`.                                                                |
+| Gregorian calendar-day round trip                    | The Date binding displayed year 0099 as 1999 and left the input blank for year 0500. A local Date for 2011-12-30 in Pacific/Apia was already December 31 when given to Clarity. The same day was preserved in UTC. An ordinary 2026 date was preserved in UTC, Los Angeles and Shanghai.                               |
+| Narrow mobile mode                                   | Pixel 7 and iPhone 15 emulation selected a native date input. The complete edit exposed a canonical value. Clear read as empty with `badInput=false`; a partial keyboard edit read as empty with `badInput=true` without an additional input event in this probe. An input listener alone did not observe that change. |
+| Native date-string alternative                       | In Pacific/Apia all three engines preserved 0099-12-15, 0500-12-15 and 2011-12-30 through the native input's `value` property and sanitized 2026-02-30 to empty. Native bounds accepted both endpoints and flagged the adjacent dates.                                                                                 |
+
+Clarity
+[reads the date locale at initialization](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/providers/locale-helper.service.ts)
+and the
+[documented datepicker API](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/GUIDE.md)
+has no equivalent of Material's public
+[`DateAdapter.setLocale`](https://github.com/angular/components/blob/main/src/material/core/datetime/date-adapter.ts).
+In the same browsers, Material 21.2.10 reformatted a mounted valid date from `12/15/2026` to `15/12/2026` via that API
+while retaining the date and focus. This comparison covers valid-value formatting. Draft preservation is a separate
+requirement.
+
+The current composition fails admission on mounted locale changes and exact date representation. Use a native date input
+and read its string value when browser-managed editing is sufficient. If Angular owns submission, check the input's
+validity or apply equivalent form validation before saving. For a fixed-locale application on Clarity, use the
+documented binding with an application-owned strict parse validator and calendar-day conversion before submission. Keep
+cutoff calculation in the application. Reopen library admission if a consumer requires the stronger contract and a
+public datepicker API can demonstrate it throughout the supported domain.
+
+### Requirements for any replacement candidate
 
 - **Write and submit:** a typed Angular 21 form binds `string | null` (a Gregorian `YYYY-MM-DD` with a positive
   four-digit year, or no date). Typing or picking the same valid day commits the same string in every zone. Do not parse
@@ -79,36 +129,26 @@ would duplicate existing capabilities.
   pressing Enter while the field still has focus cannot submit the previous day. Show an associated localized parse
   error on blur or attempted submit. A corrected day clears the parse error. Clearing commits null and lets the parent's
   required validator decide. Reset discards the draft.
-- **Bounds:** min and max are calendar dates; equality is valid, including min = max. A parsed but out-of-bounds day
-  stays visible as the canonical form value with a bounds error (no clamping); changing a bound revalidates it without
-  changing its value. Consumers submit only valid forms.
-- **Before API approval:** verify that public Clarity inputs, outputs and native input events suffice for both typed
-  entry and picker selection. A null date output alone cannot distinguish clear from malformed text. Confirm locale
-  parsing, error association, touch and focus on picker dismissal, and reset under the
-  [shared forms contract](forms-compatibility-design-spec.md). Revisit the design if the public APIs cannot preserve
-  these semantics.
-- **Runtime language switching:** Clarity
-  [initializes date locale data from `LOCALE_ID`](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/providers/locale-helper.service.ts)
-  while the demo configures its switchable UI language separately from that token. Switch a mounted field from en-US to
-  a day-first locale. Verify its format hint, picker labels and messages, and keep focus, the committed day and any
-  invalid draft intact. Correct the draft using the new format and verify the submitted day. If public APIs cannot
-  support this flow, settle the behavior during API review.
-- **Cases that could rule out composition:** Clarity
-  [selects native input on narrow mobile devices](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/providers/datepicker-enabled.service.ts).
-  Exercise this mode with a mobile user agent and viewport. Check whether native `validity.badInput` can distinguish a
-  partial edit from a deliberate clear before treating an empty native value as null. An incomplete edit must not clear
-  the committed date. Agree on the browser-managed behavior if the browser hides the draft. Also round-trip the skipped
-  local day above and years such as 0099 and 0500: Clarity’s
-  [year parser](https://github.com/vmware-clarity/ng-clarity/blob/v18.5.1/projects/angular/forms/datepicker/utils/date-utils.ts)
-  expands or rejects these years. If exact round trips are impossible, explicitly narrow the supported domain before API
-  approval. Reject unsupported input without changing it to another day.
+- **Bounds:** min and max are calendar dates, and equality is valid, including min = max. A parsed out-of-bounds day
+  stays visible and takes part in validation without clamping. Report the canonical day through the value accessor and
+  let Angular apply the configured update timing. Revalidate when the visible edit or a bound changes, even while the
+  parent still holds its previous value. Keep submission blocked while either the visible edit or the value the form
+  would submit is out of bounds.
+- **Public composition:** demonstrate typed entry and picker selection, mounted locale switching with draft and focus
+  preservation, and mobile incomplete entry under the [shared forms contract](forms-compatibility-design-spec.md). Treat
+  partial native input independently of a deliberate clear. Verify the usable date domain without silently substituting
+  another day.
 - **Acceptance for the slice:** repeat the round trip, invalid → corrected → cleared, reset and inclusive-bound cases
-  with a real form in Chromium, Firefox and WebKit. Include an Enter submission with an invalid draft while the field
-  retains focus. Assert that the form is invalid, no save request is sent, and the parse error appears. Cover UTC, a
-  positive and a negative offset, and day-first and month-first locales, including the mounted locale switch. Verify the
-  field label, format hint, picker button names, required/parse/min/max messages, keyboard dismissal, restored focus and
-  error announcements under the [accessibility and language contract](../../guides/accessibility-and-localization.md).
-  The browser and independent language checks are planned acceptance.
+  with a real form in Chromium, Firefox and WebKit. Press Enter while the field retains focus with a malformed draft and
+  with a parseable date immediately outside each bound. Under both blur and submit timing, assert that the owning form
+  is invalid, no save request is sent, and the corresponding parse/min/max error appears. Correct the draft to a bound
+  and confirm that the correct date saves after blur or on submit, according to the configured mode. Also verify that
+  correcting a draft cannot submit a previously committed out-of-bounds date while the correction is buffered. Cover
+  UTC, a positive and a negative offset, and day-first and month-first locales, including the mounted locale switch.
+  Verify the field label, format hint, picker button names, required/parse/min/max messages, keyboard dismissal,
+  restored focus and error announcements under the
+  [accessibility and language contract](../../guides/accessibility-and-localization.md). The browser and independent
+  language checks are planned acceptance.
 
 ## Background
 
@@ -117,7 +157,7 @@ Temporal entry and calendar display need explicit value, locale and time-zone co
 ## Goals
 
 - G1: Users enter dates/times and bounded ranges with clear keyboard, parsing and validation behavior.
-- G2: Applications preserve date-only meaning and explicitly choose a zone for instants.
+- G2: Applications preserve date-only meaning and interpret date-time entry in browser-local time or UTC.
 - G3: Developers reuse date logic for a calendar view while keeping event visualization separate from value entry.
   Terminology: a calendar date has no time zone; a wall time has no date; an instant identifies one point in time.
 
@@ -134,12 +174,46 @@ backend scheduling, business holidays, authorization and server validation.
 
 ## Industry evidence and current gaps
 
+### Clarity Core time input reference
+
+Reviewed the archived VMware Clarity Core implementation on December 11, 2026.
+[`CdsTime`](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.element.ts)
+extends the shared form control, reuses input styles, and supplies a readonly clock suffix. Its
+[stories](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.stories.ts)
+use a native `input[type=time]` and show bounds, form messages, disabled state, compact layouts, and dark theme. The
+browser supplies the editor and picker. The
+[historic stylesheet](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.global.scss)
+stretches a transparent WebKit picker indicator over the field.
+
+Use the clock affordance, form layout, and visual states as references with the supported Clarity Angular tokens.
+Evaluate a native time input with Angular form validation as the baseline. Preserve direct editing and keyboard access.
+The old CSS overlay targets browser-specific internals. The archived package is a design reference. Evaluate a date-time
+field separately using the existing Clarity date selector and the time field, with browser-local time by default and an
+explicit UTC option.
+
+### Time and date-time feasibility
+
+Two existing consumers establish the form use cases. A custom restore form combines a date with a native time field. A
+log-retention form uses a native local date-time field with application-owned bounds and step configuration.
+
+A probe in Chromium, Firefox and WebKit used Angular Forms 21.2.25 and Clarity 18.5.1. With the native time field
+configured for 09:00–18:00 in 15-minute steps, the browser reported range underflow for 08:45, range overflow for 18:15,
+and a step mismatch for 14:01. Angular still received each string and reported no control errors. A Time Picker can add
+value by exposing these constraints to the owning Angular form while preserving native editing and Clarity's form
+appearance.
+
+The same probe combined the Clarity date input and native time input in a browser set to America/New_York. On December
+15, 2026, entering 14:30 yielded 19:30Z in local mode and 14:30Z in UTC mode. March 8 at 02:30 mapped to no instant, and
+November 1 at 01:30 mapped to both 05:30Z and 06:30Z. A local date-time field must detect both states before committing
+an instant. These cases establish feasibility for the composition and expose the DST decision. The production conversion
+algorithm, interaction for repeated times, and form value shape remain open for API review.
+
 | Reference                                                                          | Behavior to learn from                                        | Proposed decision                                                                                           |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [NG-ZORRO DatePicker](https://ng.ant.design/components/date-picker/en)             | Range input, time selection, disabled dates/times and presets | Build on explicit value types; retain Clarity styles                                                        |
 | [NG-ZORRO TimePicker](https://ng.ant.design/components/time-picker/en)             | Time-only selection and configurable steps                    | Provide a standalone time control before composing date-time                                                |
 | [Material datepicker](https://material.angular.dev/components/datepicker/overview) | Range forms, adapters, locale and min/max                     | Separate display/parser concerns from serialized values                                                     |
-| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                   | Distinct calendar/zoned values and accessible interaction     | Require an explicit zone when choosing an instant                                                           |
+| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                   | Distinct calendar/zoned values and accessible interaction     | Keep calendar values separate from instants                                                                 |
 | [NG-ZORRO Calendar](https://ng.ant.design/components/calendar/en)                  | Full/card views and date-cell content                         | Keep a bounded calendar view separate from recurrence/event editing                                         |
 | Installed Clarity date input                                                       | Existing visual/form foundation                               | Verify public date composition before replacing it; it does not itself establish our full temporal contract |
 
@@ -149,7 +223,7 @@ backend scheduling, business holidays, authorization and server validation.
 | --- | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | T1  | Enter an expiration date               | Date remains the same across browser time zones; typed invalid text stays visible with error        |
 | T2  | Pick a daily wall time                 | Locale 12/24-hour presentation, canonical time-only value, no invented date                         |
-| T3  | Schedule a one-time operation          | Select date then time and zone; store an unambiguous instant with the chosen zone                   |
+| T3  | Schedule a one-time operation          | Select a date and time in local time or app-configured UTC; store a UTC instant                     |
 | T4  | Filter by start/end dates              | Inclusive date endpoints and start <= end; partial entry stays draft until complete                 |
 | T5  | Limit a maintenance interval           | Explicit instant min/max and disabled times; runtime constraint changes revalidate without clamping |
 | T6  | Navigate a monthly operations calendar | Request the visible interval; distinguish selected date, visible month and events                   |
@@ -159,10 +233,10 @@ backend scheduling, business holidays, authorization and server validation.
 
 Prerequisites: Angular 21 forms and date-only versus time-only versus zoned-instant terminology.
 
-| Reader task                     | Learning outcome                                           | Destination / working example                  |
-| ------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
-| Enter one date or time          | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
-| Choose a range or zoned instant | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
+| Reader task                 | Learning outcome                                           | Destination / working example                  |
+| --------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| Enter one date or time      | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
+| Choose a range or date-time | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
 
 Validation and delivery: All tutorials are planned. Parser/time-zone/API decisions precede compiled form examples, DST
 regressions and real browser acceptance. The public API and behavior sections below own exact options and limitations;
@@ -170,36 +244,33 @@ examples introduce them after the first task.
 
 ## Public API and examples
 
-Prefer separate controls with narrow types over one mode input returning a large union: `DatePickerComponent` /
-`cll-date-picker`: ISO date `string | null` (`YYYY-MM-DD`); `TimePickerComponent` / `cll-time-picker`: ISO wall time
-`string | null` (`HH:mm:ss`); `DateTimePickerComponent` / `cll-datetime-picker`:
-`{instant: string; timeZone: string} | null`, instant in UTC ISO format; `DateRangePickerComponent` /
-`cll-date-range-picker`: `{start: string; end: string} | null`, both dates. Review a separate date-time range control
-after these contracts; do not overload date ranges with instant values.
+Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date can use a
+native input. The remaining proposals are `TimePickerComponent` / `cll-time-picker`: ISO wall time `string | null`
+(`HH:mm:ss`); `DateTimePickerComponent` / `cll-datetime-picker`: `{instant: string; timeZone: string} | null`, instant
+in UTC ISO format; `DateRangePickerComponent` / `cll-date-range-picker`: `{start: string; end: string} | null`, both
+dates. Review a separate date-time range control after these contracts; do not overload date ranges with instant values.
 
 Shared inputs: `label`, appropriately typed `min`/`max` (inclusive), `readonly`, and optional domain disabled-date/time
 predicates. Time control proposes `minuteStep=1`, `secondStep=1`; hidden seconds commit `00` rather than retain
-invisible data. Date-time zone must be supplied explicitly; never silently use the browser's zone. `Intl` handles
-display; parser rules, accepted localized input and DST conversion need an explicit reviewed adapter/implementation
-choice.
+invisible data. The date-time input proposes `timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time
+zone). The application configures UTC when needed. The field shows the active mode and the user edits only the date and
+time. Both modes serialize the instant in UTC. The form value's `timeZone` records the resolved browser zone in local
+mode or `'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in T7. Verify that the same entered date
+and time produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules
+and DST conversion still need a reviewed implementation.
 
 ```typescript
 import {Component} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {DatePickerComponent, TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed
+import {TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed
 
 @Component({
-  imports: [
-    ReactiveFormsModule,
-    DatePickerComponent,
-    TimePickerComponent,
-    DateTimePickerComponent,
-    DateRangePickerComponent,
-  ],
+  imports: [ReactiveFormsModule, TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent],
   template: `
-    <cll-date-picker label="Expiry" min="2026-10-15" [formControl]="expiry" />
+    <label for="expiry">Expiry</label>
+    <input id="expiry" type="date" min="2026-10-15" [formControl]="expiry" />
     <cll-time-picker label="Daily start" [formControl]="start" />
-    <cll-datetime-picker label="Run once" timeZone="Asia/Shanghai" [formControl]="runAt" />
+    <cll-datetime-picker label="Run once" [formControl]="runAt" />
     <cll-date-range-picker label="Report dates" [formControl]="range" />
   `,
 })
@@ -244,10 +315,10 @@ Unit/type tests cover leap years, month ends, boundary equality, invalid dates, 
 invariance, DST gaps/overlaps, constraints changing and round trips. Three-browser E2E covers keyboard/pointer entry,
 errors, focus, form submission, runtime locale and zone changes. Calendar bounds work to the visible grid and collapses
 excess events into an accessible per-day list; measure 10,000 supplied events and ensure hidden events do not create
-unbounded DOM. Deliver date/time → date-time → date ranges → date-time ranges if approved → calendar, with shared
-private date logic. Pending: exact value types, time-zone conversion dependency, locale parser, DST UX, range
-confirmation and calendar demand. No controls, parser/DST spike, measurements, or new tests are delivered by this
-document.
+unbounded DOM. Review time, date-time, date ranges, date-time ranges and calendar independently, in that order. Revisit
+date-only admission when a public integration can satisfy the requirements above. Pending: exact value types, time-zone
+conversion dependency, locale parser, DST UX, range confirmation and calendar demand. No controls, parser/DST spike,
+measurements, or new tests are delivered by this document.
 
 ## Platform delivery requirement
 
@@ -265,7 +336,7 @@ draft, not a valid committed endpoint pair. A display calendar does not own a fo
 
 Angular 21 CVA first; native fields required after the platform upgrade for every value picker/range and selectable
 calendar. Intl formats values but is not a complete localized parser or DST conversion engine. Maintainers must approve
-that dependency/adapter decision before promising zoned entry; no parser dependency is approved here.
+that dependency/adapter decision before shipping local date-time entry; no parser dependency is approved here.
 
 ## Review decisions and delivery
 
