@@ -157,7 +157,7 @@ Temporal entry and calendar display need explicit value, locale and time-zone co
 ## Goals
 
 - G1: Users enter dates/times and bounded ranges with clear keyboard, parsing and validation behavior.
-- G2: Applications preserve date-only meaning and explicitly choose a zone for instants.
+- G2: Applications preserve date-only meaning and interpret date-time entry in browser-local time or UTC.
 - G3: Developers reuse date logic for a calendar view while keeping event visualization separate from value entry.
   Terminology: a calendar date has no time zone; a wall time has no date; an instant identifies one point in time.
 
@@ -174,12 +174,46 @@ backend scheduling, business holidays, authorization and server validation.
 
 ## Industry evidence and current gaps
 
+### Clarity Core time input reference
+
+Reviewed the archived VMware Clarity Core implementation on December 11, 2026.
+[`CdsTime`](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.element.ts)
+extends the shared form control, reuses input styles, and supplies a readonly clock suffix. Its
+[stories](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.stories.ts)
+use a native `input[type=time]` and show bounds, form messages, disabled state, compact layouts, and dark theme. The
+browser supplies the editor and picker. The
+[historic stylesheet](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.global.scss)
+stretches a transparent WebKit picker indicator over the field.
+
+Use the clock affordance, form layout, and visual states as references with the supported Clarity Angular tokens.
+Evaluate a native time input with Angular form validation as the baseline. Preserve direct editing and keyboard access.
+The old CSS overlay targets browser-specific internals. The archived package is a design reference. Evaluate a date-time
+field separately using the existing Clarity date selector and the time field, with browser-local time by default and an
+explicit UTC option.
+
+### Time and date-time feasibility
+
+Two existing consumers establish the form use cases. A custom restore form combines a date with a native time field. A
+log-retention form uses a native local date-time field with application-owned bounds and step configuration.
+
+A probe in Chromium, Firefox and WebKit used Angular Forms 21.2.25 and Clarity 18.5.1. With the native time field
+configured for 09:00–18:00 in 15-minute steps, the browser reported range underflow for 08:45, range overflow for 18:15,
+and a step mismatch for 14:01. Angular still received each string and reported no control errors. A Time Picker can add
+value by exposing these constraints to the owning Angular form while preserving native editing and Clarity's form
+appearance.
+
+The same probe combined the Clarity date input and native time input in a browser set to America/New_York. On December
+15, 2026, entering 14:30 yielded 19:30Z in local mode and 14:30Z in UTC mode. March 8 at 02:30 mapped to no instant, and
+November 1 at 01:30 mapped to both 05:30Z and 06:30Z. A local date-time field must detect both states before committing
+an instant. These cases establish feasibility for the composition and expose the DST decision. The production conversion
+algorithm, interaction for repeated times, and form value shape remain open for API review.
+
 | Reference                                                                          | Behavior to learn from                                        | Proposed decision                                                                                           |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [NG-ZORRO DatePicker](https://ng.ant.design/components/date-picker/en)             | Range input, time selection, disabled dates/times and presets | Build on explicit value types; retain Clarity styles                                                        |
 | [NG-ZORRO TimePicker](https://ng.ant.design/components/time-picker/en)             | Time-only selection and configurable steps                    | Provide a standalone time control before composing date-time                                                |
 | [Material datepicker](https://material.angular.dev/components/datepicker/overview) | Range forms, adapters, locale and min/max                     | Separate display/parser concerns from serialized values                                                     |
-| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                   | Distinct calendar/zoned values and accessible interaction     | Require an explicit zone when choosing an instant                                                           |
+| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                   | Distinct calendar/zoned values and accessible interaction     | Keep calendar values separate from instants                                                                 |
 | [NG-ZORRO Calendar](https://ng.ant.design/components/calendar/en)                  | Full/card views and date-cell content                         | Keep a bounded calendar view separate from recurrence/event editing                                         |
 | Installed Clarity date input                                                       | Existing visual/form foundation                               | Verify public date composition before replacing it; it does not itself establish our full temporal contract |
 
@@ -189,7 +223,7 @@ backend scheduling, business holidays, authorization and server validation.
 | --- | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | T1  | Enter an expiration date               | Date remains the same across browser time zones; typed invalid text stays visible with error        |
 | T2  | Pick a daily wall time                 | Locale 12/24-hour presentation, canonical time-only value, no invented date                         |
-| T3  | Schedule a one-time operation          | Select date then time and zone; store an unambiguous instant with the chosen zone                   |
+| T3  | Schedule a one-time operation          | Select a date and time in local time or app-configured UTC; store a UTC instant                     |
 | T4  | Filter by start/end dates              | Inclusive date endpoints and start <= end; partial entry stays draft until complete                 |
 | T5  | Limit a maintenance interval           | Explicit instant min/max and disabled times; runtime constraint changes revalidate without clamping |
 | T6  | Navigate a monthly operations calendar | Request the visible interval; distinguish selected date, visible month and events                   |
@@ -199,10 +233,10 @@ backend scheduling, business holidays, authorization and server validation.
 
 Prerequisites: Angular 21 forms and date-only versus time-only versus zoned-instant terminology.
 
-| Reader task                     | Learning outcome                                           | Destination / working example                  |
-| ------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
-| Enter one date or time          | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
-| Choose a range or zoned instant | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
+| Reader task                 | Learning outcome                                           | Destination / working example                  |
+| --------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| Enter one date or time      | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
+| Choose a range or date-time | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
 
 Validation and delivery: All tutorials are planned. Parser/time-zone/API decisions precede compiled form examples, DST
 regressions and real browser acceptance. The public API and behavior sections below own exact options and limitations;
@@ -218,9 +252,12 @@ dates. Review a separate date-time range control after these contracts; do not o
 
 Shared inputs: `label`, appropriately typed `min`/`max` (inclusive), `readonly`, and optional domain disabled-date/time
 predicates. Time control proposes `minuteStep=1`, `secondStep=1`; hidden seconds commit `00` rather than retain
-invisible data. Date-time zone must be supplied explicitly; never silently use the browser's zone. `Intl` handles
-display; parser rules, accepted localized input and DST conversion need an explicit reviewed adapter/implementation
-choice.
+invisible data. The date-time input proposes `timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time
+zone). The application configures UTC when needed. The field shows the active mode and the user edits only the date and
+time. Both modes serialize the instant in UTC. The form value's `timeZone` records the resolved browser zone in local
+mode or `'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in T7. Verify that the same entered date
+and time produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules
+and DST conversion still need a reviewed implementation.
 
 ```typescript
 import {Component} from '@angular/core';
@@ -233,7 +270,7 @@ import {TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent} 
     <label for="expiry">Expiry</label>
     <input id="expiry" type="date" min="2026-10-15" [formControl]="expiry" />
     <cll-time-picker label="Daily start" [formControl]="start" />
-    <cll-datetime-picker label="Run once" timeZone="Asia/Shanghai" [formControl]="runAt" />
+    <cll-datetime-picker label="Run once" [formControl]="runAt" />
     <cll-date-range-picker label="Report dates" [formControl]="range" />
   `,
 })
@@ -299,7 +336,7 @@ draft, not a valid committed endpoint pair. A display calendar does not own a fo
 
 Angular 21 CVA first; native fields required after the platform upgrade for every value picker/range and selectable
 calendar. Intl formats values but is not a complete localized parser or DST conversion engine. Maintainers must approve
-that dependency/adapter decision before promising zoned entry; no parser dependency is approved here.
+that dependency/adapter decision before shipping local date-time entry; no parser dependency is approved here.
 
 ## Review decisions and delivery
 
