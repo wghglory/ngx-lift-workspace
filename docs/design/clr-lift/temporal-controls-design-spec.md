@@ -1,10 +1,9 @@
 # Date, time, date-time, ranges, and calendar
 
-Owner: clr-lift maintainers. Package: clr-lift. Approval: feature API pending; template/contract coverage updated
-October 17, 2026.
-
-Status: **Draft; API approval pending for the remaining temporal controls**. Date-only Clarity composition was rejected
-on December 11, 2026.
+Status: **Date-only slice API reviewed; remaining temporal controls Draft**. Owner: clr-lift maintainers. Package:
+clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on December 13, 2026 at
+spec revision `3429a3c2`; all remaining temporal feature APIs are pending. All proposed symbols and examples are
+unavailable until implemented and verified.
 
 ## Applicable contracts
 
@@ -18,6 +17,18 @@ downstream archive-retention editor preloads an expiry into a string form contro
 date, and converts the result to an end-of-day instant on save. The date field owns editing and validating one calendar
 day. The application owns the cutoff time and zone. Range, time, zoned date-time, calendar views, presets and
 disabled-day predicates remain outside this slice.
+
+**API review (2026-12-13, spec revision `3429a3c2`). Approve the date-only input contract; no new clr-lift export.** The
+native `<input type="date">` is the date-only field. It binds a `string | null` calendar-day value in Gregorian
+`YYYY-MM-DD` form, exposes inclusive `min`/`max` bounds as calendar dates, and lets the owning Angular form carry
+distinct parse/min/max errors. The browser supplies editing, the picker and localized display; the application owns
+strict validation, commit timing and any end-of-day cutoff conversion. This resolves the native-versus-Clarity binding
+decision: use the native input and read its string value when browser-managed editing suffices; a fixed-locale
+application on Clarity may keep the documented `[clrDate]` binding only with an application-owned strict parse validator
+and calendar-day conversion before submission. The Clarity composition is not admitted as a `cll-date-picker` export.
+The requirements and acceptance cases under "Requirements for any replacement candidate" are the accepted date-only
+acceptance criteria; they remain planned browser/language verification, not executed coverage. The remaining temporal
+controls stay in Draft.
 
 The downstream save-conversion function was checked in Node with `TZ=UTC`. It produced `2026-03-02T23:59:59.999Z` for
 `02/30/2026` and threw for `bogus`. An equivalent local-date conversion reproduces the rollover by constructing
@@ -244,6 +255,11 @@ examples introduce them after the first task.
 
 ## Public API and examples
 
+**Approved (date-only, spec revision `3429a3c2`).** A single calendar date is a native `<input type="date">` bound with
+Angular forms; it is not a new clr-lift component or export. The `expiry` control in the example below is the approved
+date-only API. Every other selector and type in this section (time, date-time, date range) remains proposed and
+unavailable.
+
 Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date can use a
 native input. The remaining proposals are `TimePickerComponent` / `cll-time-picker`: ISO wall time `string | null`
 (`HH:mm:ss`); `DateTimePickerComponent` / `cll-datetime-picker`: `{instant: string; timeZone: string} | null`, instant
@@ -351,5 +367,7 @@ case needs a working Clarity playground and focused state/browser tests before i
 
 ## Evidence
 
-Checked against the current public exports and source at base `e4a43f9` on October 16, 2026. No proposed feature exports
-or feature implementation exist; all feature demos/tests and measurements described here remain planned.
+Checked against the current public exports and source at base `e4a43f9` on October 16, 2026. The date-only API review
+was recorded on December 13, 2026 against spec revision `3429a3c2`, using the feasibility evidence from PR #277. No
+proposed feature exports or feature implementation exist; the approved date-only contract requires no new export, and
+all feature demos/tests and measurements described here remain planned.

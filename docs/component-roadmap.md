@@ -22,6 +22,10 @@ The current date/time correctness increment includes the additive ngx-lift
 [calendar-day arithmetic](design/ngx-lift/local-calendar-utilities-design-spec.md), approved on 2026-11-20 for the
 existing date-range demo and downstream calendar-boundary consumers. This does not advance picker/calendar scope.
 
+The date-only slice of the [temporal-controls spec](design/clr-lift/temporal-controls-design-spec.md) reached API review
+on 2026-12-13 (spec rev `3429a3c2`): the native date-input contract is approved with no new clr-lift export, while the
+remaining temporal controls stay Draft. This records review status only; it does not authorize implementation.
+
 ## Current baseline
 
 - Workspace manifest: Angular 21.2.25, CDK 21.2.10, Nx and official Nx plugins 22.7.10, TypeScript 5.9.x.
