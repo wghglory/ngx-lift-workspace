@@ -393,16 +393,16 @@ native input. The time-only contract is approved: `TimePickerComponent` / `cll-t
 `DateRangePickerComponent` / `cll-date-range-picker`: `{start: string; end: string} | null`, both dates. Review a
 separate date-time range control after these contracts; do not overload date ranges with instant values.
 
-Shared inputs: `label`, appropriately typed `min`/`max` (inclusive), `readonly`, and optional domain disabled-date/time
-predicates. The approved time control sets `minuteStep=1` and `secondStep=1` (both mapping to the native `step`), uses
-`showSeconds=false` by default, and commits hidden seconds as `00` rather than retaining invisible data; `secondStep`
-applies only when seconds are shown. Disabled-time predicates are deferred for this slice. The date-time input proposes
-`timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time zone). The application configures UTC when
-needed. The field shows the active mode and the user edits only the date and time. Both modes serialize the instant in
-UTC. The form value's `timeZone` records the resolved browser zone in local mode or `'UTC'` in UTC mode. Local mode must
-handle DST gaps and overlaps as in T7. Verify that the same entered date and time produces the expected instant in both
-modes from a non-UTC browser zone. `Intl` handles display. Parser rules and DST conversion still need a reviewed
-implementation.
+Shared inputs: `label`, appropriately typed `min`/`max` (inclusive) and `readonly`; for proposed controls only, optional
+domain disabled-date/time predicates. The approved time control sets `minuteStep=1` and `secondStep=1` (both mapping to
+the native `step`), uses `showSeconds=false` by default, and commits hidden seconds as `00` rather than retaining
+invisible data; `secondStep` applies only when seconds are shown. Disabled-time predicates are deferred for this slice.
+The date-time input proposes `timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time zone). The
+application configures UTC when needed. The field shows the active mode and the user edits only the date and time. Both
+modes serialize the instant in UTC. The form value's `timeZone` records the resolved browser zone in local mode or
+`'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in T7. Verify that the same entered date and time
+produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules and DST
+conversion still need a reviewed implementation.
 
 **Proposed and unavailable (not exported; will not compile).** The date-time and date-range contracts below document
 planned selectors only; no such clr-lift component is implemented or exported, so this example cannot compile today. The
@@ -498,9 +498,9 @@ case needs a working Clarity playground and focused state/browser tests before i
 ## Evidence
 
 Checked against the current public exports and source at base `e4a43f9` on October 16, 2026, and re-checked absent at
-revision `3429a3c2` on December 13, 2026 (PR #277 added none). The date-only API review was recorded on December 13,
-2026 against spec revision `3429a3c2` using the feasibility evidence from PR #277; the time-only API review was recorded
-on December 13, 2026 against spec revision `7f179b80` using the archived Clarity Core and native time-input feasibility
-evidence above. No proposed feature exports or feature implementation exist: the approved date-only contract requires no
-new export, and the approved time-only selector stays unavailable until implemented and verified. All feature demos,
-tests and measurements described here remain planned.
+revisions `3429a3c2` and `7f179b80` on December 13, 2026 (PRs #277 and #278 added none). The date-only API review was
+recorded on December 13, 2026 against spec revision `3429a3c2` using the feasibility evidence from PR #277; the
+time-only API review was recorded on December 13, 2026 against spec revision `7f179b80` using the archived Clarity Core
+and native time-input feasibility evidence above. No proposed feature exports or feature implementation exist: the
+approved date-only contract requires no new export, and the approved time-only selector stays unavailable until
+implemented and verified. All feature demos, tests and measurements described here remain planned.
