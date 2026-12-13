@@ -1,10 +1,11 @@
 # Date, time, date-time, ranges, and calendar
 
-Status: **Date-only and time-only slices API reviewed; remaining temporal controls Draft**. Owner: clr-lift maintainers.
-Package: clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on December 13,
-2026 at spec revision `3429a3c2`; the time-only `cll-time-picker` / `TimePickerComponent` contract was approved on
-December 13, 2026 at spec revision `7f179b80`; date-time, date-range, date-time-range and calendar APIs remain pending.
-All proposed symbols and examples are unavailable until implemented and verified.
+Status: **Date-only, time-only and date-time slices API reviewed; remaining temporal controls Draft**. Owner: clr-lift
+maintainers. Package: clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on
+December 13, 2026 at spec revision `3429a3c2`; the time-only `cll-time-picker` / `TimePickerComponent` contract on
+December 13, 2026 at `7f179b80`; and the date-time `cll-datetime-picker` / `DateTimePickerComponent` contract on
+December 13, 2026 at `462af143`. Date-range, date-time-range and calendar APIs remain pending. All proposed symbols and
+examples are unavailable until implemented and verified.
 
 ## Applicable contracts
 
@@ -236,6 +237,74 @@ is changed by this review.
   acceptance, not executed coverage. This review introduces no parser dependency, approves no disabled-time predicates
   for the time-only slice, and does not authorize implementation.
 
+## Third slice: date + time as one instant
+
+**API review (2026-12-13, spec revision `462af143`). Approve the date-time `DateTimePickerComponent` /
+`cll-datetime-picker` contract; date-range, date-time-range and calendar controls remain Draft.** The reviewed field
+captures one wall date and time and commits a single UTC instant, leaving the choice of local or UTC interpretation to
+the application. The browser supplies editing through a native `<input type="datetime-local">` in a Clarity-styled
+wrapper; the owning Angular form carries validation and commit timing. This review approves the date-time API only; it
+does not authorize implementation, and the selector stays unavailable until the component is implemented and verified.
+The parser/time-zone conversion dependency and domain disabled-date/time predicates are explicitly deferred to a
+separate decision before implementation.
+
+The decisions accepted for this slice are:
+
+1. **Scope.** A docs/spec PR only; implementation is a later task with its own review and acceptance.
+2. **Contract.** `DateTimePickerComponent` / `cll-datetime-picker` binds a value of
+   `{instant: string; timeZone: string} | null`.
+3. **Instant.** `instant` is a UTC ISO 8601 string in `toISOString()` form — milliseconds and a trailing `Z`, for
+   example `2026-12-15T19:30:00.000Z`. `null` is the unset value.
+4. **Time zone.** `timeZone` is the resolved IANA browser zone in local mode and the literal `'UTC'` in UTC mode. The
+   `timeZone?: 'local' | 'UTC'` input defaults to `'local'`. Both modes serialize the instant in UTC; the form value's
+   `timeZone` records the resolved browser zone in local mode or `'UTC'` in UTC mode.
+5. **Composition.** A native `<input type="datetime-local">` in a Clarity-styled wrapper using supported Clarity Angular
+   tokens; `Intl` for display; no parser dependency.
+6. **Bounds and errors.** `min`/`max` are inclusive instant bounds, entered in UTC and displayed in the active zone. The
+   owning form carries distinct `parse`, `min` and `max` errors plus a separate DST gap/overlap error.
+7. **DST policy.** Reject a nonexistent local time (a gap); require explicit disambiguation for a repeated wall time (an
+   overlap). The concrete interaction mechanism is deferred to implementation.
+8. **Deferred.** The parser/DST time-zone conversion dependency is deferred to a separate decision before implementation
+   (no parser dependency is approved here); domain disabled-date/time predicates are deferred to that review as well.
+
+The requirements and acceptance cases under "Date-time acceptance criteria" are the accepted date-time acceptance
+criteria; they scope the date-time control and its form integration, not an export that is already available. They
+remain planned browser/language verification, not executed coverage. The date-range, date-time-range and calendar
+controls stay in Draft, and neither the approved date-only and time-only contracts nor the rejected `cll-date-picker`
+decision is changed by this review.
+
+### Date-time acceptance criteria
+
+- **Write and submit:** a typed Angular 21 form binds `{instant: string; timeZone: string} | null`. In local mode the
+  resolved IANA browser zone is captured in `timeZone`; in UTC mode it is the literal `'UTC'`. Both modes serialize one
+  UTC instant in `toISOString()` form with milliseconds and `Z` (for example `2026-12-15T19:30:00.000Z`), and clearing
+  commits null. The same entered wall date and time must produce the expected instant in both modes from a non-UTC
+  browser zone.
+- **Composition and display:** the control wraps a native `<input type="datetime-local">` with supported Clarity Angular
+  tokens and uses `Intl` for display; it offers the browser's locale 12/24-hour presentation with no explicit 12/24-hour
+  format input and no parser dependency. The active mode is shown and the user edits only the date and time.
+- **Bounds and distinct errors:** `min`/`max` are inclusive instant bounds entered in UTC and displayed in the active
+  zone, with equality valid. An out-of-range value stays visible and invalid and is never clamped. The owning form
+  carries distinct `parse`, `min` and `max` errors plus a separate DST gap/overlap error; a bounds failure surfaces the
+  matching `min` or `max` error.
+- **DST gap and overlap:** a nonexistent local time in a spring-forward gap is rejected with the DST error and no
+  instant is committed; a repeated wall time in a fall-back overlap requires explicit disambiguation before an instant
+  is committed. The concrete disambiguation interaction is deferred to implementation, so acceptance asserts the
+  rejection and the requirement rather than a specific UI.
+- **Invalid and partial drafts, and Enter:** a malformed edit stays visible and the last committed instant is unchanged;
+  the parent control is invalid during editing so pressing Enter cannot submit the previous instant. The `parse` error
+  shows on blur or attempted submit and clears on correction. A partial edit is held the same way but shows no error
+  until blur or submit, distinct from a deliberate clear, which commits null. Reset discards the draft.
+- **Acceptance for the slice:** repeat typed entry, inclusive bounds, the distinct `parse`/`min`/`max` errors, the DST
+  gap and overlap cases, malformed and partial draft → corrected → cleared, Enter while the field retains focus, reset,
+  and both `'local'` and `'UTC'` modes with a real form in Chromium, Firefox and WebKit under both blur and submit
+  update timing. Cover a non-UTC browser zone with both a 12-hour and a 24-hour locale, and verify the field label,
+  accessible name, active-mode indication, error messages and announcements under the
+  [accessibility and language contract](../../guides/accessibility-and-localization.md), following the shared
+  [forms contract](forms-compatibility-design-spec.md). These browser and independent language checks are planned
+  acceptance, not executed coverage. This review approves no parser dependency, approves no disabled-date/time
+  predicates, and does not authorize implementation.
+
 ## Background
 
 Temporal entry and calendar display need explicit value, locale and time-zone contracts before implementation.
@@ -294,14 +363,23 @@ November 1 at 01:30 mapped to both 05:30Z and 06:30Z. A local date-time field mu
 an instant. These cases establish feasibility for the composition and expose the DST decision. The production conversion
 algorithm, interaction for repeated times, and form value shape remain open for API review.
 
-| Reference                                                                          | Behavior to learn from                                        | Proposed decision                                                                                           |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [NG-ZORRO DatePicker](https://ng.ant.design/components/date-picker/en)             | Range input, time selection, disabled dates/times and presets | Build on explicit value types; retain Clarity styles                                                        |
-| [NG-ZORRO TimePicker](https://ng.ant.design/components/time-picker/en)             | Time-only selection and configurable steps                    | Provide a standalone time control before composing date-time                                                |
-| [Material datepicker](https://material.angular.dev/components/datepicker/overview) | Range forms, adapters, locale and min/max                     | Separate display/parser concerns from serialized values                                                     |
-| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                   | Distinct calendar/zoned values and accessible interaction     | Keep calendar values separate from instants                                                                 |
-| [NG-ZORRO Calendar](https://ng.ant.design/components/calendar/en)                  | Full/card views and date-cell content                         | Keep a bounded calendar view separate from recurrence/event editing                                         |
-| Installed Clarity date input                                                       | Existing visual/form foundation                               | Verify public date composition before replacing it; it does not itself establish our full temporal contract |
+| Reference                                                                                            | Behavior to learn from                                                                                                                                                                                                                                    | Proposed decision                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [NG-ZORRO DatePicker](https://ng.ant.design/components/date-picker/en)                               | Range input, time selection, disabled dates/times and presets                                                                                                                                                                                             | Build on explicit value types; retain Clarity styles                                                                                                                |
+| [NG-ZORRO TimePicker](https://ng.ant.design/components/time-picker/en)                               | Time-only selection and configurable steps                                                                                                                                                                                                                | Provide a standalone time control before composing date-time                                                                                                        |
+| [Material datepicker](https://material.angular.dev/components/datepicker/overview)                   | Range forms, adapters, locale and min/max                                                                                                                                                                                                                 | Separate display/parser concerns from serialized values                                                                                                             |
+| [Angular Material timepicker (v21)](https://v21.material.angular.dev/components/timepicker/overview) | `matTimepicker` sets the time portion of a `Date` value as a `ControlValueAccessor` and `Validator`, reports `matTimepickerParse` and min/max errors, and composes with `mat-datepicker` over one value through a `DateAdapter` (v21, checked 2026-12-13) | Adopt distinct form errors and separate display/parse concerns; do not compose two fields over one JS `Date`                                                        |
+| [Material Design 3 time pickers](https://m3.material.io/components/time-pickers/accessibility)       | Date and time pickers are specified as separate components; choosing 12-hour or 24-hour format is listed as a supported user action (checked 2026-12-13)                                                                                                  | Deliberate divergence: one native datetime-local control instead of two composed fields, and browser-locale 12/24 display instead of an explicit user format toggle |
+| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                                     | Distinct calendar/zoned values and accessible interaction                                                                                                                                                                                                 | Keep calendar values separate from instants                                                                                                                         |
+| [NG-ZORRO Calendar](https://ng.ant.design/components/calendar/en)                                    | Full/card views and date-cell content                                                                                                                                                                                                                     | Keep a bounded calendar view separate from recurrence/event editing                                                                                                 |
+| Installed Clarity date input                                                                         | Existing visual/form foundation                                                                                                                                                                                                                           | Verify public date composition before replacing it; it does not itself establish our full temporal contract                                                         |
+
+Material cross-check (December 13, 2026): Angular Material v21 ships an official `matTimepicker` that composes with
+`mat-datepicker` over a single value through a shared `DateAdapter`, while Material Design 3 specifies date and time
+pickers as separate components. The approved date-time contract deliberately diverges in two ways: one native
+`<input type="datetime-local">` control rather than two composed fields, and browser-locale 12/24-hour presentation
+rather than an explicit user format toggle. The blocking implementation dependency is DST/time-zone conversion, deferred
+by decision 8; it does not block this API review.
 
 ## Use cases and acceptance
 
@@ -333,9 +411,11 @@ examples introduce them after the first task.
 **Approved contracts.** A single calendar date is a native `<input type="date">` bound with Angular forms; it is not a
 new clr-lift component or export (spec revision `3429a3c2`). The time-only control is `TimePickerComponent` /
 `cll-time-picker`, a Clarity-styled wrapper around a native `<input type="time">`, with its API approved at spec
-revision `7f179b80`; it is not implemented, so the selector stays unavailable until delivered. The `expiry` control in
-the first snippet below is the date-only API. The date-time, date-range and calendar selectors and types described below
-remain proposed and unavailable; time-only is the only non-date-only contract approved so far.
+revision `7f179b80`. The date-time control is `DateTimePickerComponent` / `cll-datetime-picker`, a Clarity-styled
+wrapper around a native `<input type="datetime-local">`, with its API approved at spec revision `462af143`. Both
+selectors are not implemented and stay unavailable until delivered. The `expiry` control in the first snippet below is
+the date-only API. The date-range, date-time-range and calendar selectors and types described below remain proposed and
+unavailable; date-only, time-only and date-time are the contracts approved so far.
 
 ```typescript
 // Approved: a native date input, with no clr-lift import or export.
@@ -386,44 +466,75 @@ the browser's locale 12/24-hour presentation; there is no explicit format input 
 holds the last committed time and keeps the control invalid until blur or submit; a deliberate clear commits null.
 Domain disabled-time predicates are deferred and are not part of this approval.
 
+```typescript
+// API reviewed at spec revision `462af143`; cll-datetime-picker is not implemented and will not compile today.
+import {Component} from '@angular/core';
+import {FormControl, ReactiveFormsModule} from '@angular/forms';
+import {DateTimePickerComponent} from 'clr-lift'; // API reviewed; unavailable until implemented and verified
+
+@Component({
+  imports: [ReactiveFormsModule, DateTimePickerComponent],
+  template: `
+    <cll-datetime-picker
+      label="Run once"
+      [formControl]="runAt"
+      timeZone="local"
+      min="2026-12-15T09:00:00.000Z"
+      max="2026-12-15T18:00:00.000Z"
+    />
+  `,
+})
+export class DateTimeExample {
+  readonly runAt = new FormControl<{instant: string; timeZone: string} | null>(null);
+}
+```
+
+The committed value is one UTC instant plus the zone used to enter it. `instant` is a UTC ISO 8601 string in
+`toISOString()` form with milliseconds and `Z` (for example `2026-12-15T19:30:00.000Z`); `timeZone` is the resolved IANA
+browser zone in the default `'local'` mode or the literal `'UTC'` in `'UTC'` mode. Both modes serialize the instant in
+UTC. `min`/`max` are inclusive instant bounds entered in UTC and displayed in the active zone; `Intl` handles display
+with the browser's 12/24-hour presentation and no parser dependency. The owning form carries distinct
+`parse`/`min`/`max` errors plus a separate DST gap/overlap error: a nonexistent local time is rejected, and a repeated
+wall time requires explicit disambiguation before an instant is committed. The concrete disambiguation interaction, the
+parser/time-zone conversion dependency and domain disabled-date/time predicates are deferred.
+
 Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date uses a
 native input. The time-only contract is approved: `TimePickerComponent` / `cll-time-picker` binds ISO wall time
-`string | null` (`HH:mm:ss`) with the options shown above. The remaining proposals are `DateTimePickerComponent` /
-`cll-datetime-picker`: `{instant: string; timeZone: string} | null`, instant in UTC ISO format; and
-`DateRangePickerComponent` / `cll-date-range-picker`: `{start: string; end: string} | null`, both dates. Review a
-separate date-time range control after these contracts; do not overload date ranges with instant values.
+`string | null` (`HH:mm:ss`) with the options shown above. The date-time contract is approved: `DateTimePickerComponent`
+/ `cll-datetime-picker` binds `{instant: string; timeZone: string} | null`, a UTC instant plus its resolved or
+configured zone, with the options shown above. The remaining proposals are `DateRangePickerComponent` /
+`cll-date-range-picker`: `{start: string; end: string} | null`, both dates. Review a separate date-time range control
+after these contracts; do not overload date ranges with instant values.
 
 Shared inputs: `label`, appropriately typed `min`/`max` (inclusive) and `readonly`; for proposed controls only, optional
 domain disabled-date/time predicates. The approved time control sets `minuteStep=1` and `secondStep=1` (both mapping to
 the native `step`), uses `showSeconds=false` by default, and commits hidden seconds as `00` rather than retaining
-invisible data; `secondStep` applies only when seconds are shown. Disabled-time predicates are deferred for this slice.
-The date-time input proposes `timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time zone). The
-application configures UTC when needed. The field shows the active mode and the user edits only the date and time. Both
-modes serialize the instant in UTC. The form value's `timeZone` records the resolved browser zone in local mode or
-`'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in T7. Verify that the same entered date and time
-produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules and DST
-conversion still need a reviewed implementation.
+invisible data; `secondStep` applies only when seconds are shown. Domain disabled-date/time predicates are deferred for
+the approved time and date-time controls. The approved date-time control sets `timeZone?: 'local' | 'UTC'`, defaulting
+to `'local'` (the browser's resolved zone); the application configures UTC when needed. The field shows the active mode
+and the user edits only the date and time. Both modes serialize the instant in UTC. The form value's `timeZone` records
+the resolved browser zone in local mode or `'UTC'` in UTC mode. Local mode rejects a nonexistent time in a DST gap and
+requires explicit disambiguation for a repeated wall time, as in T7; the concrete interaction is deferred to
+implementation. Verify that the same entered date and time produces the expected instant in both modes from a non-UTC
+browser zone. `Intl` handles display. The parser/time-zone conversion dependency and DST interaction still need a
+separate reviewed implementation decision.
 
-**Proposed and unavailable (not exported; will not compile).** The date-time and date-range contracts below document
-planned selectors only; no such clr-lift component is implemented or exported, so this example cannot compile today. The
-time-only selector is approved at spec revision `7f179b80` but is still unavailable until implemented; see the approved
-time-only example above.
+**Proposed and unavailable (not exported; will not compile).** The date-range contract below documents a planned
+selector only; that clr-lift component is not implemented or exported, so this example cannot compile today. The
+time-only and date-time selectors are approved at spec revisions `7f179b80` and `462af143` respectively but are still
+unavailable until implemented; see the approved examples above.
 
 ```typescript
-// Proposed and unavailable: these clr-lift components are not exported and will not compile.
+// Proposed and unavailable: this clr-lift component is not exported and will not compile.
 import {Component} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed, unavailable
+import {DateRangePickerComponent} from 'clr-lift'; // proposed, unavailable
 
 @Component({
-  imports: [ReactiveFormsModule, DateTimePickerComponent, DateRangePickerComponent],
-  template: `
-    <cll-datetime-picker label="Run once" [formControl]="runAt" />
-    <cll-date-range-picker label="Report dates" [formControl]="range" />
-  `,
+  imports: [ReactiveFormsModule, DateRangePickerComponent],
+  template: ` <cll-date-range-picker label="Report dates" [formControl]="range" /> `,
 })
 export class ProposedTemporalExample {
-  readonly runAt = new FormControl<{instant: string; timeZone: string} | null>(null);
   readonly range = new FormControl<{start: string; end: string} | null>(null);
 }
 ```
@@ -461,7 +572,7 @@ Unit/type tests cover leap years, month ends, boundary equality, invalid dates, 
 invariance, DST gaps/overlaps, constraints changing and round trips. Three-browser E2E covers keyboard/pointer entry,
 errors, focus, form submission, runtime locale and zone changes. Calendar bounds work to the visible grid and collapses
 excess events into an accessible per-day list; measure 10,000 supplied events and ensure hidden events do not create
-unbounded DOM. Time is reviewed; review date-time, date ranges, date-time ranges and calendar independently, in that
+unbounded DOM. Time and date-time are reviewed; review date ranges, date-time ranges and calendar independently, in that
 order. Revisit date-only admission when a public integration can satisfy the requirements above. Pending: remaining
 value types, time-zone conversion dependency, locale parser, DST UX, range confirmation and calendar demand. No
 controls, parser/DST spike, measurements, or new tests are delivered by this document.
@@ -498,9 +609,12 @@ case needs a working Clarity playground and focused state/browser tests before i
 ## Evidence
 
 Checked against the current public exports and source at base `e4a43f9` on October 16, 2026, and re-checked absent at
-revisions `3429a3c2` and `7f179b80` on December 13, 2026 (PRs #277 and #278 added none). The date-only API review was
-recorded on December 13, 2026 against spec revision `3429a3c2` using the feasibility evidence from PR #277; the
-time-only API review was recorded on December 13, 2026 against spec revision `7f179b80` using the archived Clarity Core
-and native time-input feasibility evidence above. No proposed feature exports or feature implementation exist: the
-approved date-only contract requires no new export, and the approved time-only selector stays unavailable until
+revisions `3429a3c2`, `7f179b80` and `462af143` on December 13, 2026 (the docs-only PRs #277, #278 and #279 added none).
+The date-only API review was recorded on December 13, 2026 against spec revision `3429a3c2` using the feasibility
+evidence from PR #277; the time-only API review was recorded on December 13, 2026 against spec revision `7f179b80` using
+the archived Clarity Core and native time-input feasibility evidence above; and the date-time API review was recorded on
+December 13, 2026 against spec revision `462af143` using the DST feasibility evidence above plus the Angular Material
+v21 timepicker and Material Design 3 cross-check recorded under "Industry evidence and current gaps". No browser or
+human acceptance was run for these reviews. No proposed feature exports or feature implementation exist: the approved
+date-only contract requires no new export, and the approved time-only and date-time selectors stay unavailable until
 implemented and verified. All feature demos, tests and measurements described here remain planned.
