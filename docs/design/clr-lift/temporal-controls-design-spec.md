@@ -1,9 +1,10 @@
 # Date, time, date-time, ranges, and calendar
 
-Status: **Date-only slice API reviewed; remaining temporal controls Draft**. Owner: clr-lift maintainers. Package:
-clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on December 13, 2026 at
-spec revision `3429a3c2`; all remaining temporal feature APIs are pending. All proposed symbols and examples are
-unavailable until implemented and verified.
+Status: **Date-only and time-only slices API reviewed; remaining temporal controls Draft**. Owner: clr-lift maintainers.
+Package: clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on December 13,
+2026 at spec revision `3429a3c2`; the time-only `cll-time-picker` / `TimePickerComponent` contract was approved on
+December 13, 2026 at spec revision `7f179b80`; date-time, date-range, date-time-range and calendar APIs remain pending.
+All proposed symbols and examples are unavailable until implemented and verified.
 
 ## Applicable contracts
 
@@ -161,6 +162,80 @@ public datepicker API can demonstrate it throughout the supported domain.
   [accessibility and language contract](../../guides/accessibility-and-localization.md). The browser and independent
   language checks are planned acceptance.
 
+## Second slice: one wall time
+
+**API review (2026-12-13, spec revision `7f179b80`). Approve the time-only `TimePickerComponent` / `cll-time-picker`
+contract; date-time, range and calendar controls remain Draft.** The reviewed field wraps a native `<input type="time">`
+in a Clarity-styled composition: the browser supplies editing and its locale 12/24-hour presentation, and the owning
+Angular form carries validation and commit timing. This review approves the time-only API only; it does not authorize
+implementation, and the selector stays unavailable until the component is implemented and verified.
+
+The decisions accepted for this slice are:
+
+1. **Scope.** A docs/spec PR only; implementation is a later task with its own review and acceptance.
+2. **Value.** `string | null`, a canonical wall time `HH:mm:ss` with no date and no zone. Hidden seconds commit `00`; no
+   invisible seconds data is retained.
+3. **Parsing.** Native `<input type="time">` plus Angular form validation, exposing range underflow, range overflow and
+   step mismatch to the owning form. No parser dependency and no `Intl`-based parser: Intl is not a complete localized
+   parser and no parser dependency is approved here.
+4. **Composition.** A Clarity-styled wrapper around the native input using supported Clarity Angular tokens and a
+   readonly clock suffix, modeled on the archived Clarity Core `CdsTime` as a design reference only; no CSS overlay of
+   browser-specific internals.
+5. **Steps and bounds.** `minuteStep` and `secondStep` (defaults 1) map to the native `step` attribute. `min`/`max` are
+   inclusive, calendar-free time bounds; out-of-range values stay visible and invalid and are never clamped. An invalid
+   `min > max` is a reported configuration error.
+6. **Errors.** Distinct `parse`/`min`/`max`/`step` errors on the owning Angular form.
+7. **Draft behavior.** A malformed edit stays visible and the last committed time is unchanged; the parent control is
+   invalid during editing so Enter cannot submit the previous time. The error shows on blur or attempted submit, clears
+   on correction, clearing commits null, and reset discards the draft. A partial edit (for example an incomplete
+   `HH:mm`) is treated the same way during editing: it stays visible, holds the last committed time and keeps the
+   control invalid, but shows no error message until blur or attempted submit. A deliberate clear commits null.
+8. **Display.** Rely on the browser's locale 12/24-hour presentation of the native input; no explicit 12/24-hour format
+   input.
+9. **Seconds.** An explicit `showSeconds` option (default false) reveals seconds; `secondStep` applies when seconds are
+   shown; hidden seconds commit `00`.
+10. **Disabled times.** Domain disabled-time predicates are deferred with the date-time and range controls; they are not
+    part of the time-only approval. T5's disabled-times case concerns instants, not wall times.
+
+The requirements and acceptance cases under "Time-only acceptance criteria" are the accepted time-only acceptance
+criteria; they scope the time-only control and its form integration, not an export that is already available. They
+remain planned browser/language verification, not executed coverage. The date-time, date-range, date-time-range and
+calendar controls stay in Draft, and neither the approved date-only contract nor the rejected `cll-date-picker` decision
+is changed by this review.
+
+### Time-only acceptance criteria
+
+- **Write and submit:** a typed Angular 21 form binds `string | null` in canonical `HH:mm:ss` wall-time form with no
+  date and no zone. Typing or picking the same wall time commits the same string. With `showSeconds=false`, a typed
+  `HH:mm` commits with seconds `00` rather than retaining invisible seconds. Do not parse the value as an instant or
+  attach a date to it.
+- **Bounds and steps:** `min` and `max` are inclusive calendar-free time bounds and equality is valid, including min =
+  max. `minuteStep` and `secondStep` default to 1 and map to the native `step` attribute; `secondStep` applies only when
+  `showSeconds` is true. An out-of-range or step-mismatched time (for example 08:45 under a 09:00–18:00 range in
+  15-minute steps, 18:15 above the max, or 14:01 as a step mismatch) stays visible and takes part in validation without
+  clamping or reordering. An invalid `min > max` is reported as a configuration error.
+- **Distinct errors:** the owning form carries separate `parse`, `min`, `max` and `step` errors; a bounds failure
+  surfaces the matching `min` or `max` error and a step mismatch surfaces `step`, so the form owner can tell them apart.
+- **Invalid and partial drafts, and Enter:** after a valid committed time, a malformed edit stays visible and the last
+  committed time is unchanged. The parent control becomes invalid during editing so pressing Enter while the field
+  retains focus cannot submit the previous time; the `parse` error shows on blur or attempted submit and clears on
+  correction. A partial edit (for example an incomplete `HH:mm`) is held the same way — visible, last committed time
+  unchanged, control invalid — but shows no error message until blur or attempted submit; it is distinct from a
+  deliberate clear, which commits null and lets the parent's required validator decide. Reset discards the draft.
+- **Locale display:** the field relies on the browser's locale 12/24-hour presentation of the native input; there is no
+  separate 12/24-hour format input, and the canonical value stays `HH:mm:ss` regardless of display locale.
+- **showSeconds:** with `showSeconds=true` the seconds segment is available and `secondStep` applies; with the default
+  false the seconds segment is hidden, hidden seconds commit `00`, and `secondStep` has no visible effect.
+- **Acceptance for the slice:** repeat typed entry, inclusive bounds, step mismatch, the distinct
+  `parse`/`min`/`max`/`step` errors, malformed and partial draft → corrected → cleared, Enter while the field retains
+  focus, reset, locale 12/24-hour display, and both `showSeconds` modes with a real form in Chromium, Firefox and WebKit
+  under both blur and submit update timing. Cover a non-UTC browser zone and both a 12-hour and a 24-hour locale, and
+  verify the field label, accessible name, error messages and announcements under the
+  [accessibility and language contract](../../guides/accessibility-and-localization.md), following the shared
+  [forms contract](forms-compatibility-design-spec.md). These browser and independent language checks are planned
+  acceptance, not executed coverage. This review introduces no parser dependency, approves no disabled-time predicates
+  for the time-only slice, and does not authorize implementation.
+
 ## Background
 
 Temporal entry and calendar display need explicit value, locale and time-zone contracts before implementation.
@@ -255,10 +330,12 @@ examples introduce them after the first task.
 
 ## Public API and examples
 
-**Approved (date-only, spec revision `3429a3c2`).** A single calendar date is a native `<input type="date">` bound with
-Angular forms; it is not a new clr-lift component or export. The `expiry` control in the approved snippet below is the
-date-only API. Every other selector and type in this section (time, date-time, date range) remains proposed and
-unavailable.
+**Approved contracts.** A single calendar date is a native `<input type="date">` bound with Angular forms; it is not a
+new clr-lift component or export (spec revision `3429a3c2`). The time-only control is `TimePickerComponent` /
+`cll-time-picker`, a Clarity-styled wrapper around a native `<input type="time">`, with its API approved at spec
+revision `7f179b80`; it is not implemented, so the selector stays unavailable until delivered. The `expiry` control in
+the first snippet below is the date-only API. The date-time, date-range and calendar selectors and types described below
+remain proposed and unavailable; time-only is the only non-date-only contract approved so far.
 
 ```typescript
 // Approved: a native date input, with no clr-lift import or export.
@@ -277,41 +354,75 @@ export class DateOnlyExample {
 }
 ```
 
-Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date can use a
-native input. The remaining proposals are `TimePickerComponent` / `cll-time-picker`: ISO wall time `string | null`
-(`HH:mm:ss`); `DateTimePickerComponent` / `cll-datetime-picker`: `{instant: string; timeZone: string} | null`, instant
-in UTC ISO format; `DateRangePickerComponent` / `cll-date-range-picker`: `{start: string; end: string} | null`, both
-dates. Review a separate date-time range control after these contracts; do not overload date ranges with instant values.
+```typescript
+// API reviewed at spec revision `7f179b80`; cll-time-picker is not implemented and will not compile today.
+import {Component} from '@angular/core';
+import {FormControl, ReactiveFormsModule} from '@angular/forms';
+import {TimePickerComponent} from 'clr-lift'; // API reviewed; unavailable until implemented and verified
 
-Shared inputs: `label`, appropriately typed `min`/`max` (inclusive), `readonly`, and optional domain disabled-date/time
-predicates. Time control proposes `minuteStep=1`, `secondStep=1`; hidden seconds commit `00` rather than retain
-invisible data. The date-time input proposes `timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time
-zone). The application configures UTC when needed. The field shows the active mode and the user edits only the date and
-time. Both modes serialize the instant in UTC. The form value's `timeZone` records the resolved browser zone in local
-mode or `'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in T7. Verify that the same entered date
-and time produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules
-and DST conversion still need a reviewed implementation.
+@Component({
+  imports: [ReactiveFormsModule, TimePickerComponent],
+  template: `
+    <cll-time-picker
+      label="Daily start"
+      [formControl]="start"
+      min="09:00"
+      max="18:00"
+      [minuteStep]="15"
+      [showSeconds]="false"
+    />
+  `,
+})
+export class TimeOnlyExample {
+  readonly start = new FormControl<string | null>('09:00:00');
+}
+```
 
-**Proposed and unavailable (not exported; will not compile).** The time, date-time and date-range contracts below
-document the planned selectors only; no such clr-lift component is implemented or exported, so this example cannot
-compile today.
+The committed value is a canonical `HH:mm:ss` wall time with no date and no zone. With `showSeconds=false`, a typed
+`09:00` commits as `09:00:00`; hidden seconds are never retained. `min`/`max` (inclusive), `minuteStep` (default 1),
+`secondStep` (default 1, effective only when `showSeconds` is true) and `showSeconds` (default false) configure the
+native bounds and `step`, and distinct `parse`/`min`/`max`/`step` errors are available on the owning form. Display uses
+the browser's locale 12/24-hour presentation; there is no explicit format input and no parser dependency. A partial edit
+holds the last committed time and keeps the control invalid until blur or submit; a deliberate clear commits null.
+Domain disabled-time predicates are deferred and are not part of this approval.
+
+Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date uses a
+native input. The time-only contract is approved: `TimePickerComponent` / `cll-time-picker` binds ISO wall time
+`string | null` (`HH:mm:ss`) with the options shown above. The remaining proposals are `DateTimePickerComponent` /
+`cll-datetime-picker`: `{instant: string; timeZone: string} | null`, instant in UTC ISO format; and
+`DateRangePickerComponent` / `cll-date-range-picker`: `{start: string; end: string} | null`, both dates. Review a
+separate date-time range control after these contracts; do not overload date ranges with instant values.
+
+Shared inputs: `label`, appropriately typed `min`/`max` (inclusive) and `readonly`; for proposed controls only, optional
+domain disabled-date/time predicates. The approved time control sets `minuteStep=1` and `secondStep=1` (both mapping to
+the native `step`), uses `showSeconds=false` by default, and commits hidden seconds as `00` rather than retaining
+invisible data; `secondStep` applies only when seconds are shown. Disabled-time predicates are deferred for this slice.
+The date-time input proposes `timeZone?: 'local' | 'UTC'`, defaulting to `'local'` (the browser's time zone). The
+application configures UTC when needed. The field shows the active mode and the user edits only the date and time. Both
+modes serialize the instant in UTC. The form value's `timeZone` records the resolved browser zone in local mode or
+`'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in T7. Verify that the same entered date and time
+produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules and DST
+conversion still need a reviewed implementation.
+
+**Proposed and unavailable (not exported; will not compile).** The date-time and date-range contracts below document
+planned selectors only; no such clr-lift component is implemented or exported, so this example cannot compile today. The
+time-only selector is approved at spec revision `7f179b80` but is still unavailable until implemented; see the approved
+time-only example above.
 
 ```typescript
 // Proposed and unavailable: these clr-lift components are not exported and will not compile.
 import {Component} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed, unavailable
+import {DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed, unavailable
 
 @Component({
-  imports: [ReactiveFormsModule, TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent],
+  imports: [ReactiveFormsModule, DateTimePickerComponent, DateRangePickerComponent],
   template: `
-    <cll-time-picker label="Daily start" [formControl]="start" />
     <cll-datetime-picker label="Run once" [formControl]="runAt" />
     <cll-date-range-picker label="Report dates" [formControl]="range" />
   `,
 })
 export class ProposedTemporalExample {
-  readonly start = new FormControl<string | null>('09:00:00');
   readonly runAt = new FormControl<{instant: string; timeZone: string} | null>(null);
   readonly range = new FormControl<{start: string; end: string} | null>(null);
 }
@@ -350,10 +461,10 @@ Unit/type tests cover leap years, month ends, boundary equality, invalid dates, 
 invariance, DST gaps/overlaps, constraints changing and round trips. Three-browser E2E covers keyboard/pointer entry,
 errors, focus, form submission, runtime locale and zone changes. Calendar bounds work to the visible grid and collapses
 excess events into an accessible per-day list; measure 10,000 supplied events and ensure hidden events do not create
-unbounded DOM. Review time, date-time, date ranges, date-time ranges and calendar independently, in that order. Revisit
-date-only admission when a public integration can satisfy the requirements above. Pending: exact value types, time-zone
-conversion dependency, locale parser, DST UX, range confirmation and calendar demand. No controls, parser/DST spike,
-measurements, or new tests are delivered by this document.
+unbounded DOM. Time is reviewed; review date-time, date ranges, date-time ranges and calendar independently, in that
+order. Revisit date-only admission when a public integration can satisfy the requirements above. Pending: remaining
+value types, time-zone conversion dependency, locale parser, DST UX, range confirmation and calendar demand. No
+controls, parser/DST spike, measurements, or new tests are delivered by this document.
 
 ## Platform delivery requirement
 
@@ -387,7 +498,9 @@ case needs a working Clarity playground and focused state/browser tests before i
 ## Evidence
 
 Checked against the current public exports and source at base `e4a43f9` on October 16, 2026, and re-checked absent at
-revision `3429a3c2` on December 13, 2026 (PR #277 added none). The date-only API review was recorded on December 13,
-2026 against spec revision `3429a3c2`, using the feasibility evidence from PR #277. No proposed feature exports or
-feature implementation exist; the approved date-only contract requires no new export, and all feature demos/tests and
-measurements described here remain planned.
+revisions `3429a3c2` and `7f179b80` on December 13, 2026 (PRs #277 and #278 added none). The date-only API review was
+recorded on December 13, 2026 against spec revision `3429a3c2` using the feasibility evidence from PR #277; the
+time-only API review was recorded on December 13, 2026 against spec revision `7f179b80` using the archived Clarity Core
+and native time-input feasibility evidence above. No proposed feature exports or feature implementation exist: the
+approved date-only contract requires no new export, and the approved time-only selector stays unavailable until
+implemented and verified. All feature demos, tests and measurements described here remain planned.
