@@ -1,10 +1,9 @@
 # Date, time, date-time, ranges, and calendar
 
-Owner: clr-lift maintainers. Package: clr-lift. Approval: feature API pending; template/contract coverage updated
-October 17, 2026.
-
-Status: **Draft; API approval pending for the remaining temporal controls**. Date-only Clarity composition was rejected
-on December 11, 2026.
+Status: **Date-only slice API reviewed; remaining temporal controls Draft**. Owner: clr-lift maintainers. Package:
+clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on December 13, 2026 at
+spec revision `3429a3c2`; all remaining temporal feature APIs are pending. All proposed symbols and examples are
+unavailable until implemented and verified.
 
 ## Applicable contracts
 
@@ -18,6 +17,18 @@ downstream archive-retention editor preloads an expiry into a string form contro
 date, and converts the result to an end-of-day instant on save. The date field owns editing and validating one calendar
 day. The application owns the cutoff time and zone. Range, time, zoned date-time, calendar views, presets and
 disabled-day predicates remain outside this slice.
+
+**API review (2026-12-13, spec revision `3429a3c2`). Approve the date-only input contract; no new clr-lift export.** The
+native `<input type="date">` is the date-only field. It binds a `string | null` calendar-day value in Gregorian
+`YYYY-MM-DD` form, exposes inclusive `min`/`max` bounds as calendar dates, and lets the owning Angular form carry
+distinct parse/min/max errors. The browser supplies editing, the picker and localized display; the application owns
+strict validation, commit timing and any end-of-day cutoff conversion. This resolves the native-versus-Clarity binding
+decision: use the native input and read its string value when browser-managed editing suffices; a fixed-locale
+application on Clarity may keep the documented `[clrDate]` binding only with an application-owned strict parse validator
+and calendar-day conversion before submission. The Clarity composition is not admitted as a `cll-date-picker` export.
+The requirements and acceptance cases under "Date-only acceptance criteria" are the accepted date-only acceptance
+criteria; they scope the application's native-input composition and its form integration, not a clr-lift export. They
+remain planned browser/language verification, not executed coverage. The remaining temporal controls stay in Draft.
 
 The downstream save-conversion function was checked in Node with `TZ=UTC`. It produced `2026-03-02T23:59:59.999Z` for
 `02/30/2026` and threw for `bogus`. An equivalent local-date conversion reproduces the rollover by constructing
@@ -119,7 +130,7 @@ documented binding with an application-owned strict parse validator and calendar
 cutoff calculation in the application. Reopen library admission if a consumer requires the stronger contract and a
 public datepicker API can demonstrate it throughout the supported domain.
 
-### Requirements for any replacement candidate
+### Date-only acceptance criteria
 
 - **Write and submit:** a typed Angular 21 form binds `string | null` (a Gregorian `YYYY-MM-DD` with a positive
   four-digit year, or no date). Typing or picking the same valid day commits the same string in every zone. Do not parse
@@ -244,6 +255,28 @@ examples introduce them after the first task.
 
 ## Public API and examples
 
+**Approved (date-only, spec revision `3429a3c2`).** A single calendar date is a native `<input type="date">` bound with
+Angular forms; it is not a new clr-lift component or export. The `expiry` control in the approved snippet below is the
+date-only API. Every other selector and type in this section (time, date-time, date range) remains proposed and
+unavailable.
+
+```typescript
+// Approved: a native date input, with no clr-lift import or export.
+import {Component} from '@angular/core';
+import {FormControl, ReactiveFormsModule} from '@angular/forms';
+
+@Component({
+  imports: [ReactiveFormsModule],
+  template: `
+    <label for="expiry">Expiry</label>
+    <input id="expiry" type="date" min="2026-10-15" [formControl]="expiry" />
+  `,
+})
+export class DateOnlyExample {
+  readonly expiry = new FormControl<string | null>(null);
+}
+```
+
 Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date can use a
 native input. The remaining proposals are `TimePickerComponent` / `cll-time-picker`: ISO wall time `string | null`
 (`HH:mm:ss`); `DateTimePickerComponent` / `cll-datetime-picker`: `{instant: string; timeZone: string} | null`, instant
@@ -259,23 +292,25 @@ mode or `'UTC'` in UTC mode. Local mode must handle DST gaps and overlaps as in 
 and time produces the expected instant in both modes from a non-UTC browser zone. `Intl` handles display. Parser rules
 and DST conversion still need a reviewed implementation.
 
+**Proposed and unavailable (not exported; will not compile).** The time, date-time and date-range contracts below
+document the planned selectors only; no such clr-lift component is implemented or exported, so this example cannot
+compile today.
+
 ```typescript
+// Proposed and unavailable: these clr-lift components are not exported and will not compile.
 import {Component} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed
+import {TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent} from 'clr-lift'; // proposed, unavailable
 
 @Component({
   imports: [ReactiveFormsModule, TimePickerComponent, DateTimePickerComponent, DateRangePickerComponent],
   template: `
-    <label for="expiry">Expiry</label>
-    <input id="expiry" type="date" min="2026-10-15" [formControl]="expiry" />
     <cll-time-picker label="Daily start" [formControl]="start" />
     <cll-datetime-picker label="Run once" [formControl]="runAt" />
     <cll-date-range-picker label="Report dates" [formControl]="range" />
   `,
 })
-export class TemporalExample {
-  readonly expiry = new FormControl<string | null>(null);
+export class ProposedTemporalExample {
   readonly start = new FormControl<string | null>('09:00:00');
   readonly runAt = new FormControl<{instant: string; timeZone: string} | null>(null);
   readonly range = new FormControl<{start: string; end: string} | null>(null);
@@ -351,5 +386,8 @@ case needs a working Clarity playground and focused state/browser tests before i
 
 ## Evidence
 
-Checked against the current public exports and source at base `e4a43f9` on October 16, 2026. No proposed feature exports
-or feature implementation exist; all feature demos/tests and measurements described here remain planned.
+Checked against the current public exports and source at base `e4a43f9` on October 16, 2026, and re-checked absent at
+revision `3429a3c2` on December 13, 2026 (PR #277 added none). The date-only API review was recorded on December 13,
+2026 against spec revision `3429a3c2`, using the feasibility evidence from PR #277. No proposed feature exports or
+feature implementation exist; the approved date-only contract requires no new export, and all feature demos/tests and
+measurements described here remain planned.

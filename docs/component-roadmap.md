@@ -1,6 +1,6 @@
 # Clarity component roadmap
 
-Updated 2026-11-20. This document records the recommended component sequence only; it does not approve APIs or authorize
+Updated 2026-12-13. This document records the recommended component sequence only; it does not approve APIs or authorize
 implementation. Release, security, acceptance and platform-upgrade work are tracked in GitHub issues and evidenced by PR
 and CI artifacts. YAML viewer/editor work is paused.
 
@@ -21,6 +21,10 @@ and remaining acceptance records remain independent.
 The current date/time correctness increment includes the additive ngx-lift
 [calendar-day arithmetic](design/ngx-lift/local-calendar-utilities-design-spec.md), approved on 2026-11-20 for the
 existing date-range demo and downstream calendar-boundary consumers. This does not advance picker/calendar scope.
+
+The date-only slice of the [temporal-controls spec](design/clr-lift/temporal-controls-design-spec.md) reached API review
+on 2026-12-13 (spec rev `3429a3c2`): the native date-input contract is approved with no new clr-lift export, while the
+remaining temporal controls stay Draft. This records review status only; it does not authorize implementation.
 
 ## Current baseline
 
@@ -54,17 +58,17 @@ The [forms contract](design/clr-lift/forms-compatibility-design-spec.md) owns th
 
 ## Specifications to review
 
-| Area                                                 | Draft                                                                           |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Shared form behavior and staged integration examples | [Forms compatibility](design/clr-lift/forms-compatibility-design-spec.md)       |
-| Repeating key/value fields                           | [Key/value inputs](design/clr-lift/key-value-inputs-design-spec.md)             |
-| YAML viewer/editor (paused draft)                    | [YAML editor](design/clr-lift/yaml-editor-design-spec.md)                       |
-| Date, time, date-time, ranges, and calendar          | [Temporal controls](design/clr-lift/temporal-controls-design-spec.md)           |
-| Deep folder navigation                               | [Breadcrumbs](design/clr-lift/breadcrumb-design-spec.md)                        |
-| Cascader and tree-select                             | [Hierarchical selection](design/clr-lift/hierarchical-selection-design-spec.md) |
-| Datagrid selection form control                      | [Native grid selection](design/clr-lift/datagrid-selection-design-spec.md)      |
-| Details and edit panels                              | [Drawer](design/clr-lift/drawer-design-spec.md)                                 |
-| Upload files                                         | [Upload files](design/clr-lift/upload-design-spec.md)                           |
+| Area                                                 | Draft                                                                                                       |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Shared form behavior and staged integration examples | [Forms compatibility](design/clr-lift/forms-compatibility-design-spec.md)                                   |
+| Repeating key/value fields                           | [Key/value inputs](design/clr-lift/key-value-inputs-design-spec.md)                                         |
+| YAML viewer/editor (paused draft)                    | [YAML editor](design/clr-lift/yaml-editor-design-spec.md)                                                   |
+| Date, time, date-time, ranges, and calendar          | [Temporal controls](design/clr-lift/temporal-controls-design-spec.md) — Draft; date-only slice API reviewed |
+| Deep folder navigation                               | [Breadcrumbs](design/clr-lift/breadcrumb-design-spec.md)                                                    |
+| Cascader and tree-select                             | [Hierarchical selection](design/clr-lift/hierarchical-selection-design-spec.md)                             |
+| Datagrid selection form control                      | [Native grid selection](design/clr-lift/datagrid-selection-design-spec.md)                                  |
+| Details and edit panels                              | [Drawer](design/clr-lift/drawer-design-spec.md)                                                             |
+| Upload files                                         | [Upload files](design/clr-lift/upload-design-spec.md)                                                       |
 
 ## Delivery policy
 
