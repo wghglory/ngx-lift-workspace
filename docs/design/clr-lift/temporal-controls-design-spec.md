@@ -255,8 +255,9 @@ revision `462af143`.
   active zone. A programmatic write or mode change never emits a user edit or rewrites the stored zone metadata. A mode
   change discards unresolved edits and reprojects the latest accepted value, including a value Angular is buffering.
   When reprojection changes validation, recompute and publish the new form status without emitting the unchanged value
-  through `valueChanges`. Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor
-  until that zone is available.
+  through `valueChanges`. Publish completion of pending control and ancestor validators through the same status channel.
+  Angular owns validator execution and cancellation. Resolve the browser zone after hydration. Local mode renders an
+  empty, non-editable editor until that zone is available.
 - **Inputs.** Supply a visible `label` and optional `timeZone`, `min`, `max`, and `readonly`. Use Angular Forms to
   disable the control. `readonly` leaves the selected occurrence visible and prevents editing.
 - **Bounds and errors.** Accept canonical UTC ISO strings for inclusive `min` and `max`. Show configured bounds in the

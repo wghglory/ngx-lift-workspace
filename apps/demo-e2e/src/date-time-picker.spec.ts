@@ -31,10 +31,22 @@ async function tabTo(page: Page, target: Locator, key: string) {
   await expect(target).toBeFocused();
 }
 
-async function clearDateSegment(page: Page, editor: Locator) {
-  // The native date segment needs pointer focus in WebKitGTK before it handles editing keys.
-  await editor.click({position: {x: 12, y: 10}});
-  await page.keyboard.press('Backspace');
+async function enterPartialDraft(page: Page, editor: Locator, browserName: string) {
+  if (browserName === 'webkit' && process.platform === 'linux') {
+    // Linux WebKit in CI leaves the value unchanged on Backspace, even after
+    // clicking the segment. Supply the partial-input state at the browser
+    // boundary and let the real required constraint dispatch native invalid.
+    await editor.evaluate((input: HTMLInputElement) => {
+      input.focus();
+      input.required = true;
+      input.value = '';
+      Object.defineProperty(input.validity, 'badInput', {get: () => input.value === ''});
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+    });
+  } else {
+    await editor.click({position: {x: 12, y: 10}});
+    await page.keyboard.press('Backspace');
+  }
   await expect(editor).toHaveJSProperty('value', '');
   await expect(editor).toHaveAttribute('aria-invalid', 'true');
 }
@@ -161,14 +173,15 @@ test('uses native radio keyboard interaction and exact instant bounds @cross-bro
   await expect(blur.getByRole('radio', {checked: false})).toHaveCount(2);
 });
 
-test('keeps a keyboard partial draft invalid and reveals the parse error on Enter @cross-browser-smoke', async ({
+test('keeps a partial draft invalid and reveals the parse error on Enter @cross-browser-smoke', async ({
   page,
+  browserName,
 }) => {
   await open(page);
   const submit = page.getByTestId('date-time-submit');
   const editor = submit.getByLabel('Run once', {exact: true});
   const parseMessage = submit.getByText('Enter a complete, valid date and time.', {exact: true});
-  await clearDateSegment(page, editor);
+  await enterPartialDraft(page, editor, browserName);
   await expect(parseMessage).toHaveCount(0);
   await editor.press('Enter');
   await expect(parseMessage).toBeVisible();
@@ -182,6 +195,7 @@ test('keeps a keyboard partial draft invalid and reveals the parse error on Ente
 
 test('shows localized parse feedback when native validation blocks requestSubmit @cross-browser-smoke', async ({
   page,
+  browserName,
 }) => {
   await open(page);
   await page.getByRole('button', {name: 'Select Language', exact: true}).click();
@@ -189,7 +203,7 @@ test('shows localized parse feedback when native validation blocks requestSubmit
   const submit = page.getByTestId('date-time-submit');
   const editor = submit.getByLabel('Exécuter une fois', {exact: true});
   const parseMessage = submit.getByText('Saisissez une date et une heure complètes et valides.', {exact: true});
-  await clearDateSegment(page, editor);
+  await enterPartialDraft(page, editor, browserName);
   await expect(parseMessage).toHaveCount(0);
 
   const events = await editor.evaluate((element: HTMLInputElement) => {

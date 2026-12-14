@@ -1,7 +1,16 @@
 import {Component, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormControl, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValueChangeEvent,
+} from '@angular/forms';
 import {toSignalForm} from 'ngx-lift';
+import {Subject} from 'rxjs';
 import {vi} from 'vitest';
 
 import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
@@ -174,6 +183,112 @@ describe('DateTimePickerComponent', () => {
     expect(host.sf.fields.runAt.value()).toEqual(value);
     expect(changes).not.toHaveBeenCalled();
     expect(formChanges).not.toHaveBeenCalled();
+  });
+
+  describe.each(['control', 'form'] as const)('with a caller async validator on the %s', (target) => {
+    it.each([null, {unavailable: true}])(
+      'publishes the reprojection outcome %j without value events',
+      async (error) => {
+        await mount();
+        edit('2026-03-08T02:30');
+        const result = new Subject<ValidationErrors | null>();
+        host[target].setAsyncValidators(() => result);
+        const statuses = [vi.fn(), vi.fn()];
+        const values = vi.fn();
+        const controls: AbstractControl[] = [host.control, host.form];
+        controls.forEach((control, index) => {
+          control.statusChanges.subscribe(statuses[index]);
+          control.valueChanges.subscribe(values);
+          control.events.subscribe((event) => {
+            if (event instanceof ValueChangeEvent) values(event);
+          });
+        });
+
+        host.zone.set('UTC');
+        fixture.detectChanges();
+        expect(host.sf.pending()).toBe(true);
+        expect(host.sf.fields.runAt.pending()).toBe(target === 'control');
+        expect(statuses[1]).toHaveBeenLastCalledWith('PENDING');
+
+        result.next(error);
+        result.complete();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const status = error ? 'INVALID' : 'VALID';
+        const childStatus = target === 'control' ? status : 'VALID';
+        expect(host.control.status).toBe(childStatus);
+        expect(host.form.status).toBe(status);
+        expect(host.sf.status()).toBe(status);
+        expect(host.sf.fields.runAt.status()).toBe(childStatus);
+        expect(host.sf.fields.runAt.errors()).toEqual(target === 'control' ? error : null);
+        expect(host.form.errors).toEqual(target === 'form' ? error : null);
+        expect(statuses[0]).toHaveBeenLastCalledWith(childStatus);
+        expect(statuses[1]).toHaveBeenLastCalledWith(status);
+        expect(statuses[1].mock.calls).toEqual([['PENDING'], [status]]);
+        expect(host.control.value).toBe(saved);
+        expect(host.sf.submitValue().runAt).toBe(saved);
+        expect(values).not.toHaveBeenCalled();
+      },
+    );
+
+    it('disregards validation from an earlier projection and releases observation on destroy', async () => {
+      await mount();
+      edit('2026-03-08T02:30');
+      const validate = vi.fn(() => new Subject<ValidationErrors | null>());
+      host[target].setAsyncValidators(validate);
+
+      host.zone.set('UTC');
+      fixture.detectChanges();
+      const first = validate.mock.results[0].value;
+      expect(first.observed).toBe(true);
+
+      host.zone.set('local');
+      fixture.detectChanges();
+      edit('2026-03-08T02:30');
+      host.zone.set('UTC');
+      fixture.detectChanges();
+      const second = validate.mock.results[1].value;
+      expect(first.observed).toBe(false);
+      expect(second.observed).toBe(true);
+      first.next({stale: true});
+      first.complete();
+      expect(host.form.pending).toBe(true);
+      expect(host.form.errors).toBeNull();
+
+      const status = vi.fn();
+      host.form.statusChanges.subscribe(status);
+      fixture.destroy();
+      status.mockClear();
+      second.next({destroyed: true});
+      second.complete();
+      expect(status).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps the parent pending until its own async validator finishes', async () => {
+    await mount();
+    edit('2026-03-08T02:30');
+    const fieldResult = new Subject<ValidationErrors | null>();
+    const groupResult = new Subject<ValidationErrors | null>();
+    host.control.setAsyncValidators(() => fieldResult);
+    host.form.setAsyncValidators(() => groupResult);
+
+    host.zone.set('UTC');
+    fixture.detectChanges();
+    expect(host.sf.pending()).toBe(true);
+    expect(host.sf.fields.runAt.pending()).toBe(true);
+    fieldResult.next(null);
+    fieldResult.complete();
+    fixture.detectChanges();
+    expect(host.sf.fields.runAt.valid()).toBe(true);
+    expect(host.sf.pending()).toBe(true);
+
+    groupResult.next({unavailable: true});
+    groupResult.complete();
+    fixture.detectChanges();
+    expect(host.sf.invalid()).toBe(true);
+    expect(host.sf.fields.runAt.valid()).toBe(true);
   });
 
   it('checks actual overlap instants and revalidates both inclusive bounds', async () => {

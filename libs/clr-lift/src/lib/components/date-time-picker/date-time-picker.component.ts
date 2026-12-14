@@ -29,6 +29,7 @@ import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
 import {registerTranslations} from '../../services/translation-registration';
 import {canonicalEpoch, DateTimeCandidate, projectInstant, resolveWallTime} from './date-time-adapter';
 import {dateTimePickerMessages} from './date-time-picker.l10n';
+import {ReprojectionValidation} from './reprojection-validation';
 
 interface DateTimeValue {
   instant: string;
@@ -88,6 +89,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
   private nativeValue = '';
   private nativeBadInput = false;
   private readonly showParse = signal(false);
+  private readonly reprojectionValidation = new ReprojectionValidation();
   private onChange: (value: DateTimeValue | null) => void = () => undefined;
   private onTouched: () => void = () => undefined;
   private onValidatorChange: () => void = () => undefined;
@@ -151,6 +153,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
   }
 
   writeValue(value: unknown): void {
+    this.reprojectionValidation.clear();
     this.accepted = value;
     this.restoreAccepted();
   }
@@ -173,6 +176,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
   }
 
   validate(control: AbstractControl): ValidationErrors | null {
+    if (this.owner !== control) this.reprojectionValidation.clear();
     this.owner = control;
     return (this.lastValidation = this.validationFor(control.value));
   }
@@ -194,10 +198,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
     // control value notification when only presentation changed.
     if (JSON.stringify(this.validationFor(owner.value)) === JSON.stringify(this.lastValidation)) return;
     if (statusOnly) {
-      // Run the full validator pipeline, then publish its errors through Angular's
-      // status-only API so the child and ancestor observers see the result.
-      owner.updateValueAndValidity({emitEvent: false});
-      owner.setErrors(owner.errors);
+      this.reprojectionValidation.refresh(owner);
     } else {
       this.onValidatorChange();
     }
