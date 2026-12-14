@@ -2,20 +2,71 @@
   display: block;
 }
 
-.clr-input {
-  align-self: flex-start;
-  max-inline-size: 100%;
-  min-inline-size: 0;
-}
-
 fieldset {
   border: 0;
-  margin: 0.5rem 0 0;
   min-inline-size: 0;
   padding: 0;
 }
 
 legend {
-  margin-block-end: 0.25rem;
   padding: 0;
+}
+
+.editor-fields {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--clr-base-gap-xs);
+  column-gap: var(--clr-base-gap-m);
+}
+
+.time-label {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--clr-base-gap-xs);
+}
+
+.editor-field {
+  display: grid;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.clr-input {
+  color-scheme: light;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+:host-context([cds-theme~='dark']) .clr-input {
+  color-scheme: dark;
+}
+
+.clear-button {
+  margin: 0;
+}
+
+.occurrences {
+  margin: var(--clr-base-gap-s) 0 0;
+}
+
+.occurrences legend {
+  margin-block-end: var(--clr-base-gap-xs);
+}
+
+[role='status']:empty {
+  margin-block-start: 0;
+}
+
+.feedback {
+  display: grid;
+}
+
+.feedback > div {
+  grid-area: 1 / 1;
+}
+
+// Reserve the localized parse message's space so pointer blur cannot move the submit button mid-click.
+.pending-feedback {
+  visibility: hidden;
 }

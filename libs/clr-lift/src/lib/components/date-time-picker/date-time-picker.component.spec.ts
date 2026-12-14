@@ -31,8 +31,9 @@ const later = {instant: '2026-11-01T06:30:00.000Z', timeZone: 'America/New_York'
         [max]="max()"
         [timeZone]="zone()"
         [readonly]="readonly()"
+        [showSeconds]="showSeconds()"
       />
-      <button>Save</button>
+      <button type="submit">Save</button>
     </form>
   `,
 })
@@ -42,6 +43,7 @@ class ReactiveHost {
   readonly min = signal<string | undefined>(undefined);
   readonly max = signal<string | undefined>(undefined);
   readonly readonly = signal(false);
+  readonly showSeconds = signal(false);
   readonly control = new FormControl<typeof saved | null>(saved, {updateOn: ReactiveHost.updateOn});
   readonly form = new FormGroup({runAt: this.control});
   readonly sf = toSignalForm(this.form);
@@ -64,6 +66,7 @@ describe('DateTimePickerComponent', () => {
   let fixture: ComponentFixture<ReactiveHost>;
   let host: ReactiveHost;
   let editor: HTMLInputElement;
+  let dateEditor: HTMLInputElement;
 
   beforeEach(() => {
     // Default Intl formatting resolves the simulated browser zone. Explicit zones still use real Intl.
@@ -82,13 +85,20 @@ describe('DateTimePickerComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    editor = fixture.nativeElement.querySelector('input[type="datetime-local"]');
+    editor = fixture.nativeElement.querySelector('input[type="time"]');
+    dateEditor = fixture.nativeElement.querySelector('input[type="date"]');
   }
 
   function edit(value: string) {
-    editor.value = value;
+    const [date = '', time = ''] = value.split('T');
+    dateEditor.value = date;
+    editor.value = time;
     editor.dispatchEvent(new Event('input', {bubbles: true}));
     fixture.detectChanges();
+  }
+
+  function wall(): string {
+    return [dateEditor.value, editor.value].filter(Boolean).join('T');
   }
 
   function submit() {
@@ -107,24 +117,50 @@ describe('DateTimePickerComponent', () => {
 
   it('projects a precise owner value, reprojects on zone changes without emitting and commits in the active zone', async () => {
     await mount();
-    expect(editor.value).toBe('2026-12-15T14:30:42.123');
+    expect(wall()).toBe('2026-12-15T14:30');
+    submit();
+    expect(host.saves).toEqual([saved]);
     const changes = vi.fn();
     host.control.valueChanges.subscribe(changes);
     host.zone.set('UTC');
     fixture.detectChanges();
-    expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(wall()).toBe('2026-12-15T19:30');
     expect(changes).not.toHaveBeenCalled();
     expect(host.control.value).toBe(saved);
-    edit('2026-12-15T14:30:42.123');
-    expect(changes).toHaveBeenCalledExactlyOnceWith({instant: '2026-12-15T14:30:42.123Z', timeZone: 'UTC'});
+    edit('2026-12-16T19:30');
+    expect(changes).toHaveBeenCalledExactlyOnceWith({instant: '2026-12-16T19:30:00.000Z', timeZone: 'UTC'});
     edit('');
     expect(host.control.value).toBeNull();
+  });
+
+  it('shows seconds on request, keeps exact written overlap precision and clears hidden fractions on edits', async () => {
+    await mount();
+    const precise = {...earlier, instant: '2026-11-01T05:30:42.123Z'};
+    host.control.setValue(precise);
+    fixture.detectChanges();
+    expect(wall()).toBe('2026-11-01T01:30');
+    expect(radios()[0].checked).toBe(true);
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    host.showSeconds.set(true);
+    fixture.detectChanges();
+    expect(wall()).toBe('2026-11-01T01:30:42');
+    expect(changes).not.toHaveBeenCalled();
+    expect(host.control.value).toBe(precise);
+
+    radios()[1].click();
+    fixture.detectChanges();
+    expect(host.control.value).toEqual({...later, instant: '2026-11-01T06:30:42.123Z'});
+    edit('2026-11-02T01:30:42');
+    expect(host.control.value).toEqual({...later, instant: '2026-11-02T06:30:42.000Z'});
+    edit('2026-11-02T01:30:18');
+    expect(host.control.value).toEqual({...later, instant: '2026-11-02T06:30:18.000Z'});
   });
 
   it('blocks stale submission in a gap and recovers after correction', async () => {
     await mount();
     edit('2026-03-08T02:30');
-    expect(editor.value).toBe('2026-03-08T02:30');
+    expect(wall()).toBe('2026-03-08T02:30');
     expect(host.control.errors).toEqual({dst: {kind: 'gap'}});
     expect(radios()).toHaveLength(0);
     submit();
@@ -153,7 +189,7 @@ describe('DateTimePickerComponent', () => {
     expect(host.form.valid).toBe(true);
     expect(host.sf.valid()).toBe(true);
     expect(host.sf.fields.runAt.errors()).toBeNull();
-    expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(wall()).toBe('2026-12-15T19:30');
     expect(changes).not.toHaveBeenCalled();
     expect(formChanges).not.toHaveBeenCalled();
   });
@@ -166,7 +202,7 @@ describe('DateTimePickerComponent', () => {
     host.control.setValue(value);
     fixture.detectChanges();
     expect(host.sf.valid()).toBe(true);
-    expect(editor.value).toMatch(/^0001-01-01T00:00/);
+    expect(wall()).toBe('0001-01-01T00:00');
     const changes = vi.fn();
     const formChanges = vi.fn();
     host.control.valueChanges.subscribe(changes);
@@ -174,7 +210,7 @@ describe('DateTimePickerComponent', () => {
 
     host.zone.set('local');
     fixture.detectChanges();
-    expect(editor.value).toBe('');
+    expect(wall()).toBe('');
     expect(editor.getAttribute('aria-invalid')).toBe('true');
     expect(host.control.errors).toEqual({parse: true});
     expect(host.form.invalid).toBe(true);
@@ -349,7 +385,7 @@ describe('DateTimePickerComponent', () => {
     edit('2026-11-01T01:45');
     host.form.reset();
     fixture.detectChanges();
-    expect(editor.value).toBe('');
+    expect(wall()).toBe('');
     expect(radios()).toHaveLength(0);
     expect(host.control.valid).toBe(true);
   });
@@ -364,9 +400,9 @@ describe('DateTimePickerComponent', () => {
     expect(host.control.untouched).toBe(true);
     host.zone.set('UTC');
     fixture.detectChanges();
-    expect(editor.value).toBe('2026-11-01T06:30');
+    expect(wall()).toBe('2026-11-01T06:30');
     expect(host.control.value).toBe(saved);
-    focusOut(editor.form?.querySelector('button'));
+    focusOut(editor.form?.querySelector('button[type="submit"]'));
     expect(host.control.touched).toBe(true);
     expect(host.control.value).toEqual(later);
   });
@@ -408,14 +444,15 @@ describe('DateTimePickerComponent', () => {
     expect(document.activeElement).toBe(selected);
   });
 
-  it('works with ngModel and retains exact precision', async () => {
+  it('works with ngModel, keeps an exact write and normalizes a minute edit', async () => {
     const modelFixture = TestBed.createComponent(ModelHost);
     modelFixture.detectChanges();
     await modelFixture.whenStable();
-    const field = modelFixture.nativeElement.querySelector('input') as HTMLInputElement;
-    expect(field.value).toBe('2026-12-15T19:30:42.123');
-    field.value = '2026-12-15T14:30:42.123';
+    const field = modelFixture.nativeElement.querySelector('input[type="time"]') as HTMLInputElement;
+    expect(field.value).toBe('19:30');
+    expect(modelFixture.componentInstance.value).toBe(saved);
+    field.value = '14:30';
     field.dispatchEvent(new Event('input', {bubbles: true}));
-    expect(modelFixture.componentInstance.value).toEqual({instant: '2026-12-15T14:30:42.123Z', timeZone: 'UTC'});
+    expect(modelFixture.componentInstance.value).toEqual({instant: '2026-12-15T14:30:00.000Z', timeZone: 'UTC'});
   });
 });

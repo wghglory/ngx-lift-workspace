@@ -378,11 +378,12 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
 The date-time demo is available at `/clr-lift/components/date-time-picker`. It shows immediate updates with `ngModel`,
 blur timing with a typed Reactive Form, and submit timing observed through `toSignalForm`. The blur example exposes mode
 switching, a usable inclusive scheduling window with live bounds, clearing, readonly and disabled state. Normal output
-shows localized dates, hours and minutes with a comprehensible zone. Serialization belongs in code examples. Its submit
-handler focuses the submit button before reading the form, so implicit submission leaves the picker and flushes the
-blur-buffered edit. The picker supplies localized active-zone and bound hints, the repeated-time legend and
-announcement, offset labels, and parse, gap, bound and configuration messages. Each message is covered by the library's
-eleven locale dictionaries.
+shows localized dates, hours and minutes with a zone name. The immediate-update example adds seconds to its summary
+while Show seconds is enabled. Serialization belongs in code examples. The blur example’s save handler focuses the Save
+button before reading the form, so implicit submission leaves the picker and flushes the blur-buffered edit. The picker
+reserves space for pending parse feedback so revealing it on blur keeps the pointer target in place. The picker supplies
+localized active-zone and bound hints, the repeated-time legend and announcement, offset labels, and parse, gap, bound
+and configuration messages. Each message is covered by the library's eleven locale dictionaries.
 
 Conversion tests exercise Gregorian syntax, extended years, precision, gap/overlap detection and a non-hour transition.
 Angular integration tests cover exact values, validation, bounds, reset, disabled/readonly, buffered values and guarded

@@ -1,24 +1,63 @@
-<div class="clr-form-control" [class.clr-error]="!!errors()">
-  <label class="clr-control-label" [for]="id">{{ label() }}</label>
-  <input
-    #editor
-    class="clr-input"
-    type="datetime-local"
-    step="any"
-    [id]="id"
-    [value]="projectedWall()"
-    [disabled]="editorDisabled()"
-    [readOnly]="readonly()"
-    [attr.aria-describedby]="description()"
-    [attr.aria-invalid]="errors() ? 'true' : null"
-    (input)="readEditor()"
-    (change)="readEditor()"
-    (keyup)="readEditor()"
-    (keydown.enter)="checkForSubmission()"
-    (invalid)="checkForSubmission()"
-  />
+<fieldset class="clr-form-control" [class.clr-error]="!!message()">
+  <legend class="clr-control-label">{{ label() }}</legend>
+  <div class="editor-fields">
+    <div class="editor-field">
+      <label class="clr-control-label" [for]="id + '-date'">{{ i18n.translate('date-time-picker.date') }}</label>
+      <input
+        #dateInput
+        class="clr-input"
+        type="date"
+        [id]="id + '-date'"
+        [value]="projectedDate()"
+        [disabled]="editorDisabled()"
+        [readOnly]="readonly()"
+        [attr.aria-describedby]="description()"
+        [attr.aria-invalid]="message() ? 'true' : null"
+        (input)="readEditor()"
+        (change)="readEditor()"
+        (keyup)="readEditor()"
+        (keydown.enter)="checkForSubmission()"
+        (invalid)="checkForSubmission()"
+      />
+    </div>
+    <div class="editor-field">
+      <label class="clr-control-label time-label" [for]="id + '-time'">
+        <cds-icon shape="clock" aria-hidden="true" />
+        {{ i18n.translate('date-time-picker.time') }}
+      </label>
+      <input
+        #timeInput
+        class="clr-input"
+        type="time"
+        [id]="id + '-time'"
+        [value]="projectedTime()"
+        [step]="showSeconds() ? 1 : 60"
+        [disabled]="editorDisabled()"
+        [readOnly]="readonly()"
+        [attr.aria-describedby]="description()"
+        [attr.aria-invalid]="message() ? 'true' : null"
+        (input)="readEditor()"
+        (change)="readEditor()"
+        (keyup)="readEditor()"
+        (keydown.enter)="checkForSubmission()"
+        (invalid)="checkForSubmission()"
+      />
+    </div>
+    @if (!readonly()) {
+      <button
+        #clearButton
+        type="button"
+        class="btn btn-sm btn-link clear-button"
+        [disabled]="editorDisabled()"
+        (mousedown)="focusOnPointer($event, clearButton)"
+        (click)="clear()"
+      >
+        {{ i18n.translate('date-time-picker.clear') }}
+      </button>
+    }
+  </div>
   <div [id]="id + '-zone'" class="clr-subtext">
-    @if (zone(); as activeZone) {
+    @if (zoneName(); as activeZone) {
       {{ i18n.translate('date-time-picker.zone', activeZone) }}
     } @else {
       {{ i18n.translate('date-time-picker.zonePending') }}
@@ -30,15 +69,9 @@
   @if (maxHint(); as hint) {
     <div [id]="id + '-max'" class="clr-subtext">{{ i18n.translate('date-time-picker.max', hint) }}</div>
   }
-
-  <div class="clr-sr-only" role="status">
-    @if (overlap() && !state().selected) {
-      {{ i18n.translate('date-time-picker.overlap') }}
-    }
-  </div>
   @if (overlap()) {
-    <fieldset [disabled]="editorDisabled() || readonly()">
-      <legend [id]="id + '-legend'">{{ i18n.translate('date-time-picker.overlap') }}</legend>
+    <fieldset class="occurrences" [disabled]="editorDisabled() || readonly()">
+      <legend [id]="id + '-legend'">{{ i18n.translate('date-time-picker.occurrences') }}</legend>
       @for (candidate of state().candidates; track $index) {
         <div class="clr-radio-wrapper">
           <input
@@ -48,15 +81,29 @@
             [id]="id + '-' + $index"
             [name]="id + '-occurrence'"
             [checked]="state().selected?.epoch === candidate.epoch"
-            (mousedown)="focusOccurrence($event, radio)"
+            [attr.aria-describedby]="message() ? id + '-message' : null"
+            (mousedown)="focusOnPointer($event, radio)"
             (change)="choose(candidate)"
           />
-          <label class="clr-control-label" [for]="id + '-' + $index" (mousedown)="focusOccurrence($event, radio)">
+          <label class="clr-control-label" [for]="id + '-' + $index" (mousedown)="focusOnPointer($event, radio)">
             {{ occurrenceLabel($index, candidate.offset) }}
           </label>
         </div>
       }
     </fieldset>
   }
-  <div [id]="id + '-message'" class="clr-subtext" role="status">{{ message() }}</div>
-</div>
+  <div class="feedback">
+    @if (errors()?.['parse'] && !message()) {
+      <div class="clr-subtext error pending-feedback" aria-hidden="true">
+        <cds-icon class="clr-validate-icon" shape="error-standard" />
+        {{ i18n.translate('date-time-picker.parse') }}
+      </div>
+    }
+    <div [id]="id + '-message'" class="clr-subtext error" role="status">
+      @if (message(); as feedback) {
+        <cds-icon class="clr-validate-icon" shape="error-standard" aria-hidden="true" />
+        {{ feedback }}
+      }
+    </div>
+  </div>
+</fieldset>
