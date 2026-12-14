@@ -23,7 +23,7 @@
       [defaultExpanded]="false"
       data-testid="date-time-blur"
     >
-      <form preview [formGroup]="scheduleForm" (ngSubmit)="save()" cds-layout="vertical gap:sm">
+      <form preview [formGroup]="scheduleForm" (ngSubmit)="save(submitButton)" cds-layout="vertical gap:sm">
         <div cds-layout="horizontal gap:sm wrap">
           <label>
             {{ 'dateTimeDemo.mode' | translate }}
@@ -69,7 +69,7 @@
           [readonly]="readonly()"
         />
         <div cds-layout="horizontal gap:xs wrap">
-          <button type="submit" class="btn btn-primary">{{ 'common.submit' | translate }}</button>
+          <button #submitButton type="submit" class="btn btn-primary">{{ 'common.submit' | translate }}</button>
           <button type="reset" class="btn btn-outline" (click)="saved.set(undefined)">
             {{ 'common.clear' | translate }}
           </button>

@@ -80,6 +80,31 @@ test('guards submit against a gap or an unresolved overlap and recovers @cross-b
   await expect(submit.getByTestId('saved-value')).toContainText(later);
 });
 
+test('commits the visible blur edit on Enter and after a pointer occurrence choice @cross-browser-smoke', async ({
+  page,
+}) => {
+  await open(page);
+  const blur = page.getByTestId('date-time-blur');
+  const editor = blur.getByLabel('Run once', {exact: true});
+  const owner = blur.getByTestId('owner-value');
+  const saved = blur.getByTestId('saved-value');
+
+  await editor.fill('2026-12-15T10:30');
+  await expect(owner).toContainText('2026-12-15T19:30:42.123Z');
+  await expect(editor).toBeFocused();
+  await editor.press('Enter');
+  await expect(saved).toContainText('2026-12-15T15:30:00.000Z');
+
+  await editor.fill(wall);
+  await blur.getByText('Later (UTC-05:00)', {exact: true}).click();
+  const radio = blur.getByRole('radio', {name: 'Later (UTC-05:00)'});
+  await expect(radio).toBeFocused();
+  await expect(radio).toBeChecked();
+  await expect(owner).toContainText('2026-12-15T15:30:00.000Z');
+  await blur.getByRole('button', {name: 'Submit', exact: true}).click();
+  await expect(saved).toContainText(later);
+});
+
 test('uses native radio keyboard interaction and exact instant bounds @cross-browser-smoke', async ({
   page,
   browserName,

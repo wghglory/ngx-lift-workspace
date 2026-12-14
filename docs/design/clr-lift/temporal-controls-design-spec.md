@@ -254,8 +254,9 @@ revision `462af143`.
   edit, or `"UTC"` for a UTC edit. The component shows the active zone. For display, project a written instant into the
   active zone. A programmatic write or mode change never emits a user edit or rewrites the stored zone metadata. A mode
   change discards unresolved edits and reprojects the latest accepted value, including a value Angular is buffering.
-  Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor until that zone is
-  available.
+  When reprojection changes validation, update Angular Forms silently to avoid emitting the unchanged value through
+  `valueChanges`. Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor until that
+  zone is available.
 - **Inputs.** Supply a visible `label` and optional `timeZone`, `min`, `max`, and `readonly`. Use Angular Forms to
   disable the control. `readonly` leaves the selected occurrence visible and prevents editing.
 - **Bounds and errors.** Accept canonical UTC ISO strings for inclusive `min` and `max`. Show configured bounds in the
@@ -350,17 +351,18 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
 
 The date-time demo is available at `/clr-lift/components/date-time-picker`. It shows immediate updates with `ngModel`,
 blur timing with a typed Reactive Form, and submit timing observed through `toSignalForm`. The blur example exposes mode
-switching, exact instant bounds, clearing, readonly and disabled state. The picker supplies localized active-zone and
-bound hints, the repeated-time legend and announcement, offset labels, and parse, gap, bound and configuration messages.
-Each message is covered by the library's eleven locale dictionaries.
+switching, exact instant bounds, clearing, readonly and disabled state. Its submit handler focuses the submit button
+before reading the form, so implicit submission leaves the picker and flushes the blur-buffered edit. The picker
+supplies localized active-zone and bound hints, the repeated-time legend and announcement, offset labels, and parse,
+gap, bound and configuration messages. Each message is covered by the library's eleven locale dictionaries.
 
 Conversion tests exercise Gregorian syntax, extended years, precision, gap/overlap detection and a non-hour transition.
 Angular integration tests cover exact values, validation, bounds, reset, disabled/readonly, buffered values and guarded
 submission. Playwright exercises the demo in Chromium, Firefox and WebKit, including keyboard choice and scoped light
 and dark accessibility scans. The package verifier compiles a strict installed consumer and compares production bundles
 with and without the date-time picker. With the Angular 21 production optimizer, adding the picker to a packed consumer
-adds 185,286 minified bytes (54,046 gzip bytes). The unrelated-control bundle contains neither the picker nor Temporal
-or JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
+adds about 181 KiB minified (53 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
+JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
 Independent language acceptance remains pending. The existing maintainer waiver applies to manual assistive-technology
 assessment.
 
@@ -460,9 +462,8 @@ Prerequisites: Angular 21 forms and date-only versus time-only versus zoned-inst
 | Enter one date or time      | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
 | Choose a range or date-time | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
 
-Validation and delivery: All tutorials are planned. The date-time implementation adds compiled form examples, DST
-regressions and real browser acceptance. The public API and behavior sections below own exact options and limitations;
-examples introduce them after the first task.
+The date-time demo includes compiled form examples, DST regressions and browser verification. The public API and
+behavior sections below own exact options and limitations. The remaining tutorials are planned.
 
 ## Public API and examples
 
@@ -567,9 +568,7 @@ invisible data; `secondStep` applies only when seconds are shown. Domain disable
 approved controls. The date-time control exposes the two interpretation modes described in the third slice.
 
 **Proposed and unavailable (not exported; will not compile).** The date-range contract below documents a planned
-selector only; that clr-lift component is not implemented or exported, so this example cannot compile today. The
-time-only and date-time selectors are approved at spec revisions `7f179b80` and `462af143` respectively but are still
-unavailable until implemented; see the approved examples above.
+selector only. See the approved date-only, time-only and date-time examples above.
 
 ```typescript
 // Proposed and unavailable: this clr-lift component is not exported and will not compile.

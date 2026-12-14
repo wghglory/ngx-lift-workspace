@@ -41,16 +41,18 @@
       @for (candidate of state().candidates; track $index) {
         <div class="clr-radio-wrapper">
           <input
+            #radio
             class="clr-radio"
             type="radio"
             [id]="id + '-' + $index"
             [name]="id + '-occurrence'"
             [checked]="state().selected?.epoch === candidate.epoch"
+            (mousedown)="focusOccurrence($event, radio)"
             (change)="choose(candidate)"
           />
-          <label class="clr-control-label" [for]="id + '-' + $index">{{
-            occurrenceLabel($index, candidate.offset)
-          }}</label>
+          <label class="clr-control-label" [for]="id + '-' + $index" (mousedown)="focusOccurrence($event, radio)">
+            {{ occurrenceLabel($index, candidate.offset) }}
+          </label>
         </div>
       }
     </fieldset>

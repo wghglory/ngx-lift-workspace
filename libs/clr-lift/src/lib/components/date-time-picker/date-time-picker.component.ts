@@ -133,7 +133,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
       this.browserZone.set(Intl.DateTimeFormat().resolvedOptions().timeZone);
       this.restoreAccepted();
       if (this.timeZone() === 'local') {
-        this.refreshValidation();
+        this.refreshValidation(false);
       }
       const form = this.editor()?.nativeElement.form;
       if (form) {
@@ -145,7 +145,9 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
 
   ngOnChanges(changes: SimpleChanges<DateTimePickerComponent>): void {
     if (changes.timeZone || (changes.readonly && this.readonly() && this.hasUnresolvedEdit())) this.restoreAccepted();
-    if (changes.timeZone || changes.min || changes.max || changes.readonly) this.refreshValidation();
+    if (changes.timeZone || changes.min || changes.max || changes.readonly) {
+      this.refreshValidation(!changes.timeZone);
+    }
   }
 
   writeValue(value: unknown): void {
@@ -185,12 +187,15 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
     return this.boundsError(epoch);
   }
 
-  private refreshValidation(): void {
+  private refreshValidation(emitEvent = true): void {
     if (!this.owner || this.owner.disabled) return;
     // Angular revalidates on a committed CVA change. Avoid emitting a second
     // control value notification when only presentation changed.
     if (JSON.stringify(this.validationFor(this.owner.value)) !== JSON.stringify(this.lastValidation)) {
-      this.onValidatorChange();
+      if (emitEvent) this.onValidatorChange();
+      // Angular's validator callback also emits valueChanges for the unchanged value.
+      // Zone projection is a programmatic update of the display and its validity.
+      else this.owner.updateValueAndValidity({emitEvent: false});
     }
   }
 
@@ -226,6 +231,13 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
     this.state.update(({wall, candidates}) => ({wall, candidates, selected: candidate}));
     this.commit(candidate.epoch, zone);
     this.refreshValidation();
+  }
+
+  protected focusOccurrence(event: MouseEvent, radio: HTMLInputElement): void {
+    if (event.button !== 0 || this.editorDisabled() || this.readonly()) return;
+    // Safari otherwise moves focus to the document body on radio pointer activation.
+    event.preventDefault();
+    radio.focus({preventScroll: true});
   }
 
   protected handleFocusOut(event: FocusEvent): void {

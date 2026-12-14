@@ -61,14 +61,14 @@ import {DateTimePickerComponent} from 'clr-lift';
 @Component({
   imports: [DateTimePickerComponent, ReactiveFormsModule],
   template: \`
-    <form [formGroup]="form" (ngSubmit)="save()">
+    <form [formGroup]="form" (ngSubmit)="save(submitButton)">
       <cll-datetime-picker
         label="Run once"
         formControlName="runAt"
         min="2026-11-01T05:30:00.000Z"
         max="2026-11-01T06:30:00.000Z"
       />
-      <button type="submit">Submit</button>
+      <button #submitButton type="submit">Submit</button>
     </form>
   \`,
 })
@@ -78,7 +78,8 @@ export class RunTimeExample {
   });
   saved = this.form.getRawValue();
 
-  save() {
+  save(submitButton: HTMLButtonElement) {
+    submitButton.focus();
     if (this.form.valid) this.saved = this.form.getRawValue();
   }
 }`);
@@ -116,7 +117,9 @@ export class RunTimeExample {
     else this.runAt.disable();
   }
 
-  protected save(): void {
+  protected save(submitButton: HTMLButtonElement): void {
+    // An implicit submit can happen while the editor still owns focus.
+    submitButton.focus();
     this.saved.set(this.scheduleForm.valid ? this.runAt.value : undefined);
   }
 

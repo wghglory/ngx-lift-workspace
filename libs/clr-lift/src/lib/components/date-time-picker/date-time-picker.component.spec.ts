@@ -125,6 +125,26 @@ describe('DateTimePickerComponent', () => {
     expect(host.saves).toEqual([{instant: '2026-03-08T07:30:00.000Z', timeZone: 'America/New_York'}]);
   });
 
+  it('revalidates the control and parent after discarding a gap without emitting the prior value', async () => {
+    await mount();
+    edit('2026-03-08T02:30');
+    expect(host.control.errors).toEqual({dst: {kind: 'gap'}});
+    expect(host.form.invalid).toBe(true);
+    const changes = vi.fn();
+    const formChanges = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    host.form.valueChanges.subscribe(formChanges);
+
+    host.zone.set('UTC');
+    fixture.detectChanges();
+    expect(host.control.value).toBe(saved);
+    expect(host.control.valid).toBe(true);
+    expect(host.form.valid).toBe(true);
+    expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(changes).not.toHaveBeenCalled();
+    expect(formChanges).not.toHaveBeenCalled();
+  });
+
   it('checks actual overlap instants and revalidates both inclusive bounds', async () => {
     await mount();
     host.min.set(later.instant);
