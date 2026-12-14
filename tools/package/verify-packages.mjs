@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import {gzipSync} from 'node:zlib';
 import semver from 'semver';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -262,6 +263,7 @@ void [valid, client, spinner, tooltip, format, form, translations, emptiness, em
     'predicate-narrowing-consumer.ts',
     'datagrid-selection-hosts.ts',
     'datagrid-selection-browser.mjs',
+    'date-time-picker-host.ts',
   ]) {
     writeFileSync(join(freshConsumer, name), readFileSync(join(root, 'tools/package/fixtures', name), 'utf8'));
   }
@@ -286,6 +288,7 @@ void [valid, client, spinner, tooltip, format, form, translations, emptiness, em
         'object-path-consumer-harness.ts',
         'predicate-narrowing-consumer.ts',
         'datagrid-selection-hosts.ts',
+        'date-time-picker-host.ts',
       ],
     }),
   );
@@ -423,6 +426,20 @@ class Negative {items=[{id:'org-1',name:'North'}]; key=(item:{id:string})=>item.
   console.log(`Packed clr-lift typechecks and bundles with published ngx-lift@${minimumPeer}.`);
   const {transformAsync} = createRequire(import.meta.resolve('@angular/build/package.json'))('@babel/core');
   const {default: angularLinker} = await import('@angular/compiler-cli/linker/babel');
+  const linker = {
+    name: 'angular-package-linker',
+    setup(build) {
+      build.onLoad({filter: /\.mjs$/}, async ({path}) => {
+        const result = await transformAsync(readFileSync(path, 'utf8'), {
+          filename: path,
+          plugins: [[angularLinker, {linkerJitMode: false}]],
+          configFile: false,
+          babelrc: false,
+        });
+        return {contents: result.code, loader: 'js'};
+      });
+    },
+  };
   for (const condition of ['production', 'development']) {
     const bundle = await build({
       stdin: {
@@ -440,22 +457,7 @@ class Negative {items=[{id:'org-1',name:'North'}]; key=(item:{id:string})=>item.
       conditions: [condition],
       external: ['@angular/*', '@clr/*', 'ngx-lift', 'rxjs', 'rxjs/*'],
       define: {ngDevMode: condition === 'development' ? 'true' : 'false', ngJitMode: 'false'},
-      plugins: [
-        {
-          name: 'angular-package-linker',
-          setup(build) {
-            build.onLoad({filter: /\.mjs$/}, async ({path}) => {
-              const result = await transformAsync(readFileSync(path, 'utf8'), {
-                filename: path,
-                plugins: [[angularLinker, {linkerJitMode: false}]],
-                configFile: false,
-                babelrc: false,
-              });
-              return {contents: result.code, loader: 'js'};
-            });
-          },
-        },
-      ],
+      plugins: [linker],
     });
     const inputs = Object.keys(bundle.metafile.inputs);
     const hasRenderer = bundle.outputFiles.some((file) => file.text.includes('cll-query-devtools'));
@@ -468,6 +470,45 @@ class Negative {items=[{id:'org-1',name:'North'}]; key=(item:{id:string})=>item.
       `Packed ${condition} import graph: devtools renderer ${hasRenderer ? 'included' : 'excluded'}.\n`,
     );
   }
+
+  const dateTimeBundles = [];
+  for (const withPicker of [false, true]) {
+    const picker = withPicker ? ', DateTimePickerComponent' : '';
+    const bundle = await build({
+      stdin: {
+        contents: `import {SpinnerComponent${picker}} from 'clr-lift'; console.log(SpinnerComponent${picker});`,
+        resolveDir: freshConsumer,
+      },
+      absWorkingDir: freshConsumer,
+      bundle: true,
+      write: false,
+      format: 'esm',
+      platform: 'browser',
+      minify: true,
+      metafile: true,
+      conditions: ['production'],
+      external: ['@angular/*', '@clr/*', 'ngx-lift', 'rxjs', 'rxjs/*'],
+      define: {ngDevMode: 'false', ngJitMode: 'false'},
+      plugins: [linker],
+    });
+    const inputs = Object.values(bundle.metafile.outputs).flatMap((output) =>
+      Object.keys(output.inputs).filter((path) => output.inputs[path].bytesInOutput > 0),
+    );
+    for (const dependency of ['@js-temporal/polyfill/', '/jsbi/']) {
+      assert.equal(
+        inputs.some((path) => path.includes(dependency)),
+        withPicker,
+        `Production bundle: ${dependency}`,
+      );
+    }
+    const output = bundle.outputFiles[0];
+    assert.equal(output.text.includes('cll-datetime-picker'), withPicker, 'Production bundle: date-time picker');
+    dateTimeBundles.push({raw: output.contents.length, gzip: gzipSync(output.contents).length});
+  }
+  const [baseline, withPicker] = dateTimeBundles;
+  console.log(
+    `Packed date-time picker production bundle delta: ${withPicker.raw - baseline.raw} bytes minified, ${withPicker.gzip - baseline.gzip} bytes gzip.`,
+  );
 
   writeFileSync(
     join(freshConsumer, 'consumer.ts'),

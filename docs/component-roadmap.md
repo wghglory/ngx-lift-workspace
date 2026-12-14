@@ -25,13 +25,11 @@ existing date-range demo and downstream calendar-boundary consumers. This does n
 The date-only slice of the [temporal-controls spec](design/clr-lift/temporal-controls-design-spec.md) reached API review
 on 2026-12-13 (spec rev `3429a3c2`): the native date-input contract is approved with no new clr-lift export. The
 time-only slice reached API review on 2026-12-13 (spec rev `7f179b80`), and the date-time slice on 2026-12-13 (spec rev
-`462af143`): the `cll-time-picker` / `TimePickerComponent` and `cll-datetime-picker` / `DateTimePickerComponent` APIs
-are approved but not implemented, so both selectors remain unavailable until delivered. Date-range, date-time-range and
-calendar controls stay Draft. The
-[date-time slice](design/clr-lift/temporal-controls-design-spec.md#third-slice-date--time-as-one-instant) specifies
-native wall-field parsing, a private Temporal conversion adapter and an explicit earlier/later choice for a repeated
-local time. After [PR #280](https://github.com/wghglory/ngx-lift-workspace/pull/280) merges, the next PR implements that
-contract and runs its planned acceptance checks. Domain disabled-date/time predicates remain outside the slice.
+`462af143`). The approved `cll-time-picker` / `TimePickerComponent` remains unimplemented. The
+[date-time slice](design/clr-lift/temporal-controls-design-spec.md#third-slice-date--time-as-one-instant) implements
+`cll-datetime-picker` / `DateTimePickerComponent` with native wall-field parsing, a private Temporal conversion adapter,
+and an explicit earlier/later choice for a repeated local time. Date-range, date-time-range, calendar controls and
+domain disabled-date/time predicates remain outside this slice.
 
 ## Current baseline
 

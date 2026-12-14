@@ -1,0 +1,255 @@
+import {Component, signal} from '@angular/core';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {FormControl, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {toSignalForm} from 'ngx-lift';
+import {vi} from 'vitest';
+
+import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
+import {DateTimePickerComponent} from './date-time-picker.component';
+
+const saved = {instant: '2026-12-15T19:30:42.123Z', timeZone: 'Asia/Shanghai'};
+const earlier = {instant: '2026-11-01T05:30:00.000Z', timeZone: 'America/New_York'};
+const later = {instant: '2026-11-01T06:30:00.000Z', timeZone: 'America/New_York'};
+
+@Component({
+  imports: [DateTimePickerComponent, ReactiveFormsModule],
+  template: `
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <cll-datetime-picker
+        label="Run once"
+        formControlName="runAt"
+        [min]="min()"
+        [max]="max()"
+        [timeZone]="zone()"
+        [readonly]="readonly()"
+      />
+      <button>Save</button>
+    </form>
+  `,
+})
+class ReactiveHost {
+  static updateOn: 'change' | 'blur' | 'submit' = 'change';
+  readonly zone = signal<'local' | 'UTC'>('local');
+  readonly min = signal<string | undefined>(undefined);
+  readonly max = signal<string | undefined>(undefined);
+  readonly readonly = signal(false);
+  readonly control = new FormControl<typeof saved | null>(saved, {updateOn: ReactiveHost.updateOn});
+  readonly form = new FormGroup({runAt: this.control});
+  readonly sf = toSignalForm(this.form);
+  readonly saves: (typeof saved | null | undefined)[] = [];
+
+  save(): void {
+    if (this.form.valid) this.saves.push(this.sf.submitValue().runAt);
+  }
+}
+
+@Component({
+  imports: [DateTimePickerComponent, FormsModule],
+  template: `<cll-datetime-picker label="When" timeZone="UTC" [(ngModel)]="value" />`,
+})
+class ModelHost {
+  value: typeof saved | null = saved;
+}
+
+describe('DateTimePickerComponent', () => {
+  let fixture: ComponentFixture<ReactiveHost>;
+  let host: ReactiveHost;
+  let editor: HTMLInputElement;
+
+  beforeEach(() => {
+    // Default Intl formatting resolves the simulated browser zone. Explicit zones still use real Intl.
+    const format = Intl.DateTimeFormat;
+    vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locale, options) {
+      return format(locale, {timeZone: 'America/New_York', ...options});
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  async function mount(updateOn: typeof ReactiveHost.updateOn = 'change') {
+    ReactiveHost.updateOn = updateOn;
+    fixture = TestBed.createComponent(ReactiveHost);
+    host = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    editor = fixture.nativeElement.querySelector('input[type="datetime-local"]');
+  }
+
+  function edit(value: string) {
+    editor.value = value;
+    editor.dispatchEvent(new Event('input', {bubbles: true}));
+    fixture.detectChanges();
+  }
+
+  function submit() {
+    (editor.form as HTMLFormElement).dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    fixture.detectChanges();
+  }
+
+  function radios(): HTMLInputElement[] {
+    return [...fixture.nativeElement.querySelectorAll('input[type="radio"]')];
+  }
+
+  function focusOut(next?: HTMLElement | null) {
+    editor.dispatchEvent(new FocusEvent('focusout', {bubbles: true, relatedTarget: next}));
+    fixture.detectChanges();
+  }
+
+  it('projects a precise owner value, reprojects on zone changes without emitting and commits in the active zone', async () => {
+    await mount();
+    expect(editor.value).toBe('2026-12-15T14:30:42.123');
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    host.zone.set('UTC');
+    fixture.detectChanges();
+    expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(changes).not.toHaveBeenCalled();
+    expect(host.control.value).toBe(saved);
+    edit('2026-12-15T14:30:42.123');
+    expect(changes).toHaveBeenCalledExactlyOnceWith({instant: '2026-12-15T14:30:42.123Z', timeZone: 'UTC'});
+    edit('');
+    expect(host.control.value).toBeNull();
+  });
+
+  it('blocks stale submission in a gap and recovers after correction', async () => {
+    await mount();
+    edit('2026-03-08T02:30');
+    expect(editor.value).toBe('2026-03-08T02:30');
+    expect(host.control.errors).toEqual({dst: {kind: 'gap'}});
+    expect(radios()).toHaveLength(0);
+    submit();
+    expect(host.saves).toEqual([]);
+    edit('2026-03-08T03:30');
+    submit();
+    expect(host.saves).toEqual([{instant: '2026-03-08T07:30:00.000Z', timeZone: 'America/New_York'}]);
+  });
+
+  it('checks actual overlap instants and revalidates both inclusive bounds', async () => {
+    await mount();
+    host.min.set(later.instant);
+    host.max.set(later.instant);
+    fixture.detectChanges();
+    edit('2026-11-01T01:30');
+    expect(host.control.errors).toEqual({dst: {kind: 'overlap'}});
+    expect(radios().map((radio) => radio.checked)).toEqual([false, false]);
+    radios()[0].click();
+    fixture.detectChanges();
+    expect(host.control.value).toEqual(earlier);
+    expect(host.control.errors).toEqual({min: {min: later.instant, actual: earlier.instant}});
+    radios()[1].click();
+    fixture.detectChanges();
+    expect(host.control.value).toEqual(later);
+    expect(host.control.valid).toBe(true);
+    host.min.set(earlier.instant);
+    host.max.set(earlier.instant);
+    fixture.detectChanges();
+    expect(radios()[1].checked).toBe(true);
+    expect(host.control.errors).toEqual({max: {max: earlier.instant, actual: later.instant}});
+    radios()[0].click();
+    fixture.detectChanges();
+    expect(host.control.valid).toBe(true);
+    host.min.set(later.instant);
+    fixture.detectChanges();
+    expect(host.control.errors).toEqual({dateTimeConfig: true});
+  });
+
+  it('selects occurrences on writes and discards unresolved edits on lock, clear, and reset', async () => {
+    await mount();
+    for (const [index, value] of [earlier, later].entries()) {
+      host.control.setValue(value);
+      fixture.detectChanges();
+      expect(radios()[index].checked).toBe(true);
+    }
+    edit('2026-11-01T01:45');
+    expect(radios().some((radio) => radio.checked)).toBe(false);
+    host.readonly.set(true);
+    fixture.detectChanges();
+    expect(radios()[1].checked).toBe(true);
+    expect(radios()[1].matches(':disabled')).toBe(true);
+    host.readonly.set(false);
+    fixture.detectChanges();
+    edit('2026-11-01T01:45');
+    host.control.disable();
+    fixture.detectChanges();
+    expect(editor.disabled).toBe(true);
+    expect(radios()[1].checked).toBe(true);
+    host.control.enable();
+    fixture.detectChanges();
+    edit('2026-11-01T01:45');
+    edit('');
+    expect(host.control.value).toBeNull();
+    expect(radios()).toHaveLength(0);
+    edit('2026-11-01T01:45');
+    host.form.reset();
+    fixture.detectChanges();
+    expect(editor.value).toBe('');
+    expect(radios()).toHaveLength(0);
+    expect(host.control.valid).toBe(true);
+  });
+
+  it('keeps blur edits buffered within the composite and reprojects the buffered value after a mode switch', async () => {
+    await mount('blur');
+    edit('2026-11-01T01:30');
+    focusOut(radios()[1]);
+    radios()[1].click();
+    fixture.detectChanges();
+    expect(host.control.value).toBe(saved);
+    expect(host.control.untouched).toBe(true);
+    host.zone.set('UTC');
+    fixture.detectChanges();
+    expect(editor.value).toBe('2026-11-01T06:30');
+    expect(host.control.value).toBe(saved);
+    focusOut(editor.form?.querySelector('button'));
+    expect(host.control.touched).toBe(true);
+    expect(host.control.value).toEqual(later);
+  });
+
+  it('revalidates a native partial edit without an input event before submit and recovers on clear', async () => {
+    await mount('submit');
+    edit('2026-11-01T01:30');
+    submit();
+    expect(host.saves).toEqual([]);
+    radios()[1].click();
+    expect(host.control.value).toBe(saved);
+    submit();
+    expect(host.saves).toEqual([later]);
+
+    const readValidity = vi.spyOn(editor, 'validity', 'get');
+    readValidity.mockReturnValue({badInput: true} as ValidityState);
+    editor.value = '';
+    submit();
+    expect(host.saves).toEqual([later]);
+    expect(host.control.errors).toEqual({parse: true});
+    expect(fixture.nativeElement.textContent).toContain('Enter a complete, valid date and time.');
+    readValidity.mockRestore();
+    edit('');
+    expect(host.control.value).toEqual(later);
+    submit();
+    expect(host.saves).toEqual([later, null]);
+  });
+
+  it('relables a mounted occurrence without changing selection or focus', async () => {
+    await mount();
+    host.control.setValue(later);
+    fixture.detectChanges();
+    const selected = radios()[1];
+    selected.focus();
+    TestBed.inject(ClrLiftI18nService).setLanguage('fr');
+    fixture.detectChanges();
+    expect(selected.labels?.[0].textContent).toContain('Deuxième occurrence');
+    expect(selected.checked).toBe(true);
+    expect(document.activeElement).toBe(selected);
+  });
+
+  it('works with ngModel and retains exact precision', async () => {
+    const modelFixture = TestBed.createComponent(ModelHost);
+    modelFixture.detectChanges();
+    await modelFixture.whenStable();
+    const field = modelFixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(field.value).toBe('2026-12-15T19:30:42.123');
+    field.value = '2026-12-15T14:30:42.123';
+    field.dispatchEvent(new Event('input', {bubbles: true}));
+    expect(modelFixture.componentInstance.value).toEqual({instant: '2026-12-15T14:30:42.123Z', timeZone: 'UTC'});
+  });
+});

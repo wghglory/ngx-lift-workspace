@@ -1,0 +1,59 @@
+<div class="clr-form-control" [class.clr-error]="!!errors()">
+  <label class="clr-control-label" [for]="id">{{ label() }}</label>
+  <input
+    #editor
+    class="clr-input"
+    type="datetime-local"
+    step="any"
+    [id]="id"
+    [value]="projectedWall()"
+    [disabled]="editorDisabled()"
+    [readOnly]="readonly()"
+    [attr.aria-describedby]="description()"
+    [attr.aria-invalid]="errors() ? 'true' : null"
+    (input)="readEditor()"
+    (change)="readEditor()"
+    (keyup)="readEditor()"
+    (keydown.enter)="checkForSubmission()"
+  />
+  <div [id]="id + '-zone'" class="clr-subtext">
+    @if (zone(); as activeZone) {
+      {{ i18n.translate('date-time-picker.zone', activeZone) }}
+    } @else {
+      {{ i18n.translate('date-time-picker.zonePending') }}
+    }
+  </div>
+  @if (minHint(); as hint) {
+    <div [id]="id + '-min'" class="clr-subtext">{{ i18n.translate('date-time-picker.min', hint) }}</div>
+  }
+  @if (maxHint(); as hint) {
+    <div [id]="id + '-max'" class="clr-subtext">{{ i18n.translate('date-time-picker.max', hint) }}</div>
+  }
+
+  <div class="clr-sr-only" role="status">
+    @if (overlap() && !state().selected) {
+      {{ i18n.translate('date-time-picker.overlap') }}
+    }
+  </div>
+  @if (overlap()) {
+    <fieldset [disabled]="editorDisabled() || readonly()">
+      <legend [id]="id + '-legend'">{{ i18n.translate('date-time-picker.overlap') }}</legend>
+      @for (candidate of state().candidates; track $index) {
+        <div class="clr-radio-wrapper">
+          <input
+            class="clr-radio"
+            type="radio"
+            [id]="id + '-' + $index"
+            [name]="id + '-occurrence'"
+            [checked]="state().selected?.epoch === candidate.epoch"
+            (change)="choose(candidate)"
+          />
+          <label class="clr-control-label" [for]="id + '-' + $index">{{
+            occurrenceLabel($index, candidate.offset)
+          }}</label>
+        </div>
+      }
+    </fieldset>
+  }
+  <div [id]="id + '-message'" class="clr-subtext" role="status">{{ message() }}</div>
+</div>

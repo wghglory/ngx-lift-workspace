@@ -86,6 +86,7 @@
     "@commitlint/cli": "^21.0.2",
     "@commitlint/config-angular": "^21.0.2",
     "@eslint/js": "^9.8.0",
+    "@js-temporal/polyfill": "0.5.1",
     "@nx/angular": "22.7.10",
     "@nx/devkit": "22.7.10",
     "@nx/eslint": "22.7.10",

@@ -1,0 +1,113 @@
+<cll-page-container [title]="'DateTimePickerComponent'">
+  <p>{{ 'dateTimeDemo.overview' | translate }}</p>
+  <section cds-layout="vertical gap:md">
+    <h2>{{ 'common.examples' | translate }}</h2>
+    <app-demo-playground
+      [title]="'dateTimeDemo.immediate' | translate"
+      [tsCode]="basicCode"
+      [defaultExpanded]="false"
+      data-testid="date-time-change"
+    >
+      <div preview>
+        <cll-datetime-picker [label]="'dateTimeDemo.runAt' | translate" timeZone="UTC" [(ngModel)]="model" />
+        <p>
+          {{ 'dateTimeDemo.owner' | translate }} <code data-testid="owner-value">{{ model() | json }}</code>
+        </p>
+      </div>
+    </app-demo-playground>
+
+    <app-demo-playground
+      [title]="'dateTimeDemo.blur' | translate"
+      [description]="'dateTimeDemo.blurHint' | translate"
+      [tsCode]="blurCode"
+      [defaultExpanded]="false"
+      data-testid="date-time-blur"
+    >
+      <form preview [formGroup]="scheduleForm" (ngSubmit)="save()" cds-layout="vertical gap:sm">
+        <div cds-layout="horizontal gap:sm wrap">
+          <label>
+            {{ 'dateTimeDemo.mode' | translate }}
+            <select
+              class="clr-select"
+              [ngModel]="zone()"
+              (ngModelChange)="zone.set($event)"
+              [ngModelOptions]="{standalone: true}"
+            >
+              <option value="local">{{ 'dateTimeDemo.local' | translate }}</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </label>
+          <label>
+            {{ 'dateTimeDemo.bounds' | translate }}
+            <select
+              class="clr-select"
+              [ngModel]="bound()"
+              (ngModelChange)="bound.set($event)"
+              [ngModelOptions]="{standalone: true}"
+            >
+              <option [ngValue]="undefined">{{ 'dateTimeDemo.noBounds' | translate }}</option>
+              <option value="2026-11-01T05:30:00.000Z">2026-11-01T05:30:00.000Z</option>
+              <option value="2026-11-01T06:30:00.000Z">2026-11-01T06:30:00.000Z</option>
+            </select>
+          </label>
+          <label>
+            <input
+              #readonlyToggle
+              type="checkbox"
+              [checked]="readonly()"
+              (change)="readonly.set(readonlyToggle.checked)"
+            />
+            {{ 'dateTimeDemo.readonly' | translate }}
+          </label>
+        </div>
+        <cll-datetime-picker
+          [label]="'dateTimeDemo.runAt' | translate"
+          formControlName="runAt"
+          [timeZone]="zone()"
+          [min]="bound()"
+          [max]="bound()"
+          [readonly]="readonly()"
+        />
+        <div cds-layout="horizontal gap:xs wrap">
+          <button type="submit" class="btn btn-primary">{{ 'common.submit' | translate }}</button>
+          <button type="reset" class="btn btn-outline" (click)="saved.set(undefined)">
+            {{ 'common.clear' | translate }}
+          </button>
+          <button type="button" class="btn btn-outline" (click)="toggleDisabled()">
+            {{ (runAt.disabled ? 'dateTimeDemo.enable' : 'dateTimeDemo.disable') | translate }}
+          </button>
+        </div>
+        <p>
+          {{ 'dateTimeDemo.owner' | translate }} <code data-testid="owner-value">{{ runAt.value | json }}</code>
+        </p>
+        <output data-testid="saved-value">
+          @if (saved() !== undefined) {
+            {{ 'dateTimeDemo.saved' | translate }} <code>{{ saved() | json }}</code>
+          }
+        </output>
+      </form>
+    </app-demo-playground>
+
+    <app-demo-playground
+      [title]="'dateTimeDemo.submit' | translate"
+      [description]="'dateTimeDemo.submitHint' | translate"
+      [tsCode]="submitCode"
+      [defaultExpanded]="false"
+      data-testid="date-time-submit"
+    >
+      <form preview [formGroup]="deferredForm" (ngSubmit)="saveDeferred()" cds-layout="vertical gap:sm">
+        <cll-datetime-picker [label]="'dateTimeDemo.runAt' | translate" formControlName="runAt" />
+        <button type="submit" class="btn btn-primary">{{ 'common.submit' | translate }}</button>
+        <p>
+          {{ 'dateTimeDemo.owner' | translate }}
+          <code data-testid="owner-value">{{ deferred.fields.runAt.value() | json }}</code>
+        </p>
+        <output data-testid="saved-value">
+          @if (deferredSaved() !== undefined) {
+            {{ 'dateTimeDemo.saved' | translate }} <code>{{ deferredSaved() | json }}</code>
+          }
+        </output>
+      </form>
+    </app-demo-playground>
+  </section>
+</cll-page-container>
