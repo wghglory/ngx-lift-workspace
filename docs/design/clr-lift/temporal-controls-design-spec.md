@@ -1,7 +1,7 @@
 # Date, time, date-time, ranges, and calendar
 
 Status: **Date-only, time-only and date-time slices API reviewed; remaining temporal controls Draft**. Owner: clr-lift
-maintainers. Package: clr-lift. Updated December 13, 2026. Approval: the date-only native-input contract was approved on
+maintainers. Package: clr-lift. Updated December 14, 2026. Approval: the date-only native-input contract was approved on
 December 13, 2026 at spec revision `3429a3c2`; the time-only `cll-time-picker` / `TimePickerComponent` contract on
 December 13, 2026 at `7f179b80`; and the date-time `cll-datetime-picker` / `DateTimePickerComponent` contract on
 December 13, 2026 at `462af143`. Date-range, date-time-range and calendar APIs remain pending. All proposed symbols and
@@ -30,7 +30,7 @@ application on Clarity may keep the documented `[clrDate]` binding only with an 
 and calendar-day conversion before submission. The Clarity composition is not admitted as a `cll-date-picker` export.
 The requirements and acceptance cases under "Date-only acceptance criteria" are the accepted date-only acceptance
 criteria; they scope the application's native-input composition and its form integration, not a clr-lift export. They
-remain planned browser/language verification, not executed coverage. The remaining temporal controls stay in Draft.
+remain planned browser/language verification, not executed coverage. Other slices have their own review status below.
 
 The downstream save-conversion function was checked in Node with `TZ=UTC`. It produced `2026-03-02T23:59:59.999Z` for
 `02/30/2026` and threw for `bogus`. An equivalent local-date conversion reproduces the rollover by constructing
@@ -195,8 +195,8 @@ The decisions accepted for this slice are:
    input.
 9. **Seconds.** An explicit `showSeconds` option (default false) reveals seconds; `secondStep` applies when seconds are
    shown; hidden seconds commit `00`.
-10. **Disabled times.** Domain disabled-time predicates are deferred with the date-time and range controls; they are not
-    part of the time-only approval. T5's disabled-times case concerns instants, not wall times.
+10. **Disabled times.** Domain disabled-time predicates are deferred to future scope; they are not part of the time-only
+    approval. T5's disabled-times case concerns instants, not wall times.
 
 The requirements and acceptance cases under "Time-only acceptance criteria" are the accepted time-only acceptance
 criteria; they scope the time-only control and its form integration, not an export that is already available. They
@@ -245,65 +245,108 @@ captures one wall date and time and commits a single UTC instant, leaving the ch
 the application. The browser supplies editing through a native `<input type="datetime-local">` in a Clarity-styled
 wrapper; the owning Angular form carries validation and commit timing. This review approves the date-time API only; it
 does not authorize implementation, and the selector stays unavailable until the component is implemented and verified.
-The parser/time-zone conversion dependency and domain disabled-date/time predicates are explicitly deferred to a
-separate decision before implementation.
+The implementation decisions below complete the contract for
+[PR #280](https://github.com/wghglory/ngx-lift-workspace/pull/280). The dated API approval above records the scope of
+revision `462af143`.
 
-The decisions accepted for this slice are:
+- **Value and zone.** Bind `{instant: string; timeZone: string} | null`. Serialize `instant` in UTC using
+  `Date.prototype.toISOString()`, including milliseconds and `Z`. The `timeZone?: "local" | "UTC"` input defaults to
+  `"local"`. Store the browser zone resolved through `Intl.DateTimeFormat().resolvedOptions().timeZone` for a local
+  edit, or `"UTC"` for a UTC edit. The component shows the active zone. For display, project a written instant into the
+  active zone. A programmatic write or mode change never emits a user edit or rewrites the stored zone metadata. A mode
+  change discards unresolved edits and reprojects the latest accepted value, including a value Angular is buffering.
+  Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor until that zone is
+  available.
+- **Bounds and errors.** Accept canonical UTC ISO strings for inclusive `min` and `max`. Show configured bounds in the
+  active zone, with the UTC offset so overlap bounds remain distinguishable. Compare epoch milliseconds in the Angular
+  validator. Native wall-time bounds cannot tell the two occurrences apart, so keep these bounds out of the native
+  `min`/`max` attributes. A resolved candidate outside a bound stays visible and exposes `min` or `max`. A malformed or
+  partial draft exposes `parse`. A gap or unresolved overlap exposes `{dst: {kind: "gap" | "overlap"}}` before a bounds
+  comparison. The shared invalid-bounds configuration rule applies.
+- **Scope.** Implement this slice in the next PR after PR #280 merges. Date-range, date-time-range, calendar and domain
+  disabled-date/time predicates stay outside this slice.
 
-1. **Scope.** A docs/spec PR only; implementation is a later task with its own review and acceptance.
-2. **Contract.** `DateTimePickerComponent` / `cll-datetime-picker` binds a value of
-   `{instant: string; timeZone: string} | null`.
-3. **Instant.** `instant` is a UTC ISO 8601 string in `toISOString()` form — milliseconds and a trailing `Z`, for
-   example `2026-12-15T19:30:00.000Z`. `null` is the unset value.
-4. **Time zone.** `timeZone` is the resolved IANA browser zone in local mode and the literal `'UTC'` in UTC mode. The
-   `timeZone?: 'local' | 'UTC'` input defaults to `'local'`. Both modes serialize the instant in UTC; the form value's
-   `timeZone` records the resolved browser zone in local mode or `'UTC'` in UTC mode.
-5. **Composition.** A native `<input type="datetime-local">` in a Clarity-styled wrapper using supported Clarity Angular
-   tokens; `Intl` for display; no parser dependency.
-6. **Bounds and errors.** `min`/`max` are inclusive instant bounds, entered in UTC and displayed in the active zone. The
-   owning form carries distinct `parse`, `min` and `max` errors plus a separate DST gap/overlap error.
-7. **DST policy.** Reject a nonexistent local time (a gap); require explicit disambiguation for a repeated wall time (an
-   overlap). The concrete interaction mechanism is deferred to implementation.
-8. **Deferred.** The parser/DST time-zone conversion dependency is deferred to a separate decision before implementation
-   (no parser dependency is approved here); domain disabled-date/time predicates are deferred to that review as well.
+### Parsing and time-zone conversion
 
-The requirements and acceptance cases under "Date-time acceptance criteria" are the accepted date-time acceptance
-criteria; they scope the date-time control and its form integration, not an export that is already available. They
-remain planned browser/language verification, not executed coverage. The date-range, date-time-range and calendar
-controls stay in Draft, and neither the approved date-only and time-only contracts nor the rejected `cll-date-picker`
-decision is changed by this review.
+Use the native editor for localized input and read its normalized `value`. Parse the ISO Gregorian wall fields
+`YYYY-MM-DDTHH:mm` with optional `:ss` and up to three fractional digits when seconds are present. HTML positive years
+may contain more than four digits. Missing seconds and milliseconds are zero. Set native `step="any"` so the editor can
+retain a written instant with finer precision than a minute. Reject malformed and unrepresentable fields with `parse`,
+including impossible Gregorian dates, hour 24 and leap seconds. Treat an empty value with native `badInput` as an
+incomplete edit, and deliberate clear as null. Validate numeric components and use
+`Temporal.PlainDateTime.from(fields, {overflow: "reject"})` to reject Gregorian rollover.
+
+Use the named `Temporal` import from
+[`@js-temporal/polyfill` 0.5.1](https://www.npmjs.com/package/@js-temporal/polyfill/v/0.5.1) in a private date-time
+component adapter in both modes. Pin it as a direct runtime dependency of `clr-lift`, with its transitive JSBI
+dependency resolved by the lockfile. This gives the supported browsers consistent conversion semantics. The dependency
+uses the ISC license. Keep Temporal types behind the component API and use the package without patching globals. Use
+browser `Intl` for localized hints and messages. No separate locale parser or bundled time-zone database is needed.
+Native `Date` local conversion would choose an occurrence or shift a gap implicitly. `Intl` supplies formatting and the
+zone identifier. The polyfill and JSBI 4.3.2 CommonJS files total about 44 KiB when gzipped separately. The
+implementation PR measures the actual installed dependency and production bundle delta for an app using the picker, and
+verifies that a build importing unrelated controls tree-shakes the adapter and polyfill.
+
+Resolve the wall fields with
+[`toZonedDateTime`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/PlainDateTime/toZonedDateTime)
+using both `earlier` and `later`. Retain only results whose `toPlainDateTime()` round-trips exactly to the input.
+Deduplicate by epoch milliseconds and sort chronologically. Zero matches means a gap, one means a unique instant (always
+the case for a valid UTC wall time), and two means an overlap. Use each result’s actual UTC offset. This also handles
+transitions with shifts other than one hour. For a written value, validate the canonical instant and project it into the
+active zone using the same adapter. Report `parse` if the projected wall time cannot be represented by the native
+editor, including years before 1 CE. Preserve seconds and milliseconds on the native value and use the actual projected
+offset to show which occurrence the model represents.
+
+### Repeated local times
+
+Show an inline, Clarity-styled radio group under the date-time editor when the draft has two candidates. Give it a
+localized legend such as “This time occurs twice. Choose an occurrence.” List “Earlier (UTC−04:00)” and “Later
+(UTC−05:00)” in chronological order using the actual offsets. For a new ambiguous draft both radios start unchecked,
+even if only one fits the bounds. Announce the prompt on entry to the overlap state and associate it with the editor and
+group. Leave focus where the user is editing. Use native Tab, arrow, Space and pointer behavior. Moving focus inside the
+composite does not call `onTouched`. Keep the group visible while the same wall time is shown so the user can change the
+choice. A programmatic write that projects into an overlap shows the matching choice without emitting a change.
+
+Until the user chooses, keep the draft visible, withhold CVA `onChange`, and invalidate the owning form with the overlap
+error. Notify Angular’s validator change callback as draft classification or constraints change. Choosing either radio
+reports its resolved candidate through CVA. Angular owns the change, blur or submit timing. Revalidate against instant
+bounds after the choice. A gap shows a localized error that asks the user to change the time and offers no radio group.
+Changing the wall fields clears the old choice and reclassifies the draft. A deliberate clear commits null. Reset and
+`writeValue` replace the draft. Switching mode, disabling or making the control readonly discards unresolved drafts and
+removes their radios. Readonly preserves inspection of the displayed occurrence.
 
 ### Date-time acceptance criteria
 
-- **Write and submit:** a typed Angular 21 form binds `{instant: string; timeZone: string} | null`. In local mode the
-  resolved IANA browser zone is captured in `timeZone`; in UTC mode it is the literal `'UTC'`. Both modes serialize one
-  UTC instant in `toISOString()` form with milliseconds and `Z` (for example `2026-12-15T19:30:00.000Z`), and clearing
-  commits null. The same entered wall date and time must produce the expected instant in both modes from a non-UTC
-  browser zone.
-- **Composition and display:** the control wraps a native `<input type="datetime-local">` with supported Clarity Angular
-  tokens and uses `Intl` for display; it offers the browser's locale 12/24-hour presentation with no explicit 12/24-hour
-  format input and no parser dependency. The active mode is shown and the user edits only the date and time.
-- **Bounds and distinct errors:** `min`/`max` are inclusive instant bounds entered in UTC and displayed in the active
-  zone, with equality valid. An out-of-range value stays visible and invalid and is never clamped. The owning form
-  carries distinct `parse`, `min` and `max` errors plus a separate DST gap/overlap error; a bounds failure surfaces the
-  matching `min` or `max` error.
-- **DST gap and overlap:** a nonexistent local time in a spring-forward gap is rejected with the DST error and no
-  instant is committed; a repeated wall time in a fall-back overlap requires explicit disambiguation before an instant
-  is committed. The concrete disambiguation interaction is deferred to implementation, so acceptance asserts the
-  rejection and the requirement rather than a specific UI.
-- **Invalid and partial drafts, and Enter:** a malformed edit stays visible and the last committed instant is unchanged;
-  the parent control is invalid during editing so pressing Enter cannot submit the previous instant. The `parse` error
-  shows on blur or attempted submit and clears on correction. A partial edit is held the same way but shows no error
-  until blur or submit, distinct from a deliberate clear, which commits null. Reset discards the draft.
-- **Acceptance for the slice:** repeat typed entry, inclusive bounds, the distinct `parse`/`min`/`max` errors, the DST
-  gap and overlap cases, malformed and partial draft → corrected → cleared, Enter while the field retains focus, reset,
-  and both `'local'` and `'UTC'` modes with a real form in Chromium, Firefox and WebKit under both blur and submit
-  update timing. Cover a non-UTC browser zone with both a 12-hour and a 24-hour locale, and verify the field label,
-  accessible name, active-mode indication, error messages and announcements under the
-  [accessibility and language contract](../../guides/accessibility-and-localization.md), following the shared
-  [forms contract](forms-compatibility-design-spec.md). These browser and independent language checks are planned
-  acceptance, not executed coverage. This review approves no parser dependency, approves no disabled-date/time
-  predicates, and does not authorize implementation.
+- **Mode and precision.** In `America/New_York`, `2026-12-15T14:30` produces `2026-12-15T19:30:00.000Z` with zone
+  `America/New_York` in local mode and `2026-12-15T14:30:00.000Z` with zone `UTC` in UTC mode. Write a value with
+  nonzero seconds and milliseconds and verify exact display-to-value conversion. Verify model writes and mode switches
+  produce no change event and preserve the stored instant.
+- **Gap and recovery.** In New York, `2026-03-08T02:30` stays visible with `dst.kind = "gap"`, shows no radio group and
+  blocks Enter from saving a previous instant. Correct it to `03:30` and verify `2026-03-08T07:30:00.000Z`.
+- **Overlap and reset.** In New York, enter `2026-11-01T01:30`. Both choices start unchecked and the form has
+  `dst.kind = "overlap"`. While focus is still in the editor, Enter cannot save the prior instant. Choose Earlier and
+  Later in separate trials and verify `2026-11-01T05:30:00.000Z` and `2026-11-01T06:30:00.000Z` respectively, with the
+  New York zone. A write of either instant selects the corresponding radio. Move to `01:45` and verify the choice
+  resets. Repeat after clear, reset, mode switch and disable/re-enable. In `Australia/Lord_Howe`, `2026-04-05T01:45`
+  gives offsets `+11:00` and `+10:30`, yielding `2026-04-04T14:45:00.000Z` and `2026-04-04T15:15:00.000Z`.
+- **Bounds.** In the New York overlap, set `min` and `max` to `2026-11-01T06:30:00.000Z`. The group starts unchecked.
+  Earlier produces `min` and Later is valid at equality. Move both bounds to `2026-11-01T05:30:00.000Z`. Earlier is
+  valid at equality and Later produces `max`. Changing bounds revalidates without selecting a candidate, clamping, or
+  rewriting the owner value.
+- **Forms and browser coverage.** Validate malformed dates, leap days, partial drafts, native clear, reset and repeated
+  invalid-to-valid edits. Mark a malformed or partial draft invalid immediately and show its parse message on blur or
+  attempted submit. Recheck native validity on blur and submit even when a partial edit produced no input event. Invalid
+  drafts block submission of an older value. In blur mode, focus movement into the radio group leaves the owner value
+  buffered until focus leaves the composite. In submit mode, the parent sees the selected candidate through `ngSubmit`
+  with Angular’s normal synchronization. Also verify immediate updates in change mode. Exercise `ngModel`, typed
+  Reactive Forms and `toSignalForm` under the [forms contract](forms-compatibility-design-spec.md).
+- **Accessibility and localization.** Run in Chromium, Firefox and WebKit with a non-UTC zone and both 12-hour and
+  24-hour browser locales. Verify visible field label, active zone, accessible radio group and options, prompt and error
+  announcements, focus order, keyboard and pointer operation, RTL and runtime language switch without losing draft,
+  choice or focus. Translate the legend, occurrence labels, zone and bound hints, and error messages in every supported
+  locale. Record automated checks, independent language acceptance and assistive-technology checks separately under the
+  [accessibility and language contract](../../guides/accessibility-and-localization.md). These acceptance checks remain
+  planned.
 
 ## Background
 
@@ -360,8 +403,8 @@ appearance.
 The same probe combined the Clarity date input and native time input in a browser set to America/New_York. On December
 15, 2026, entering 14:30 yielded 19:30Z in local mode and 14:30Z in UTC mode. March 8 at 02:30 mapped to no instant, and
 November 1 at 01:30 mapped to both 05:30Z and 06:30Z. A local date-time field must detect both states before committing
-an instant. These cases establish feasibility for the composition and expose the DST decision. The production conversion
-algorithm, interaction for repeated times, and form value shape remain open for API review.
+an instant. These probes informed the date-time design. They exercised feasibility for a composed editor. The native
+date-time editor and radio group have their own planned acceptance in the third slice.
 
 | Reference                                                                                            | Behavior to learn from                                                                                                                                                                                                                                    | Proposed decision                                                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -378,8 +421,7 @@ Material cross-check (December 13, 2026): Angular Material v21 ships an official
 `mat-datepicker` over a single value through a shared `DateAdapter`, while Material Design 3 specifies date and time
 pickers as separate components. The approved date-time contract deliberately diverges in two ways: one native
 `<input type="datetime-local">` control rather than two composed fields, and browser-locale 12/24-hour presentation
-rather than an explicit user format toggle. The blocking implementation dependency is DST/time-zone conversion, deferred
-by decision 8; it does not block this API review.
+rather than an explicit user format toggle. The third slice specifies the production conversion and overlap interaction.
 
 ## Use cases and acceptance
 
@@ -402,7 +444,7 @@ Prerequisites: Angular 21 forms and date-only versus time-only versus zoned-inst
 | Enter one date or time      | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
 | Choose a range or date-time | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
 
-Validation and delivery: All tutorials are planned. Parser/time-zone/API decisions precede compiled form examples, DST
+Validation and delivery: All tutorials are planned. The date-time implementation adds compiled form examples, DST
 regressions and real browser acceptance. The public API and behavior sections below own exact options and limitations;
 examples introduce them after the first task.
 
@@ -492,11 +534,8 @@ export class DateTimeExample {
 The committed value is one UTC instant plus the zone used to enter it. `instant` is a UTC ISO 8601 string in
 `toISOString()` form with milliseconds and `Z` (for example `2026-12-15T19:30:00.000Z`); `timeZone` is the resolved IANA
 browser zone in the default `'local'` mode or the literal `'UTC'` in `'UTC'` mode. Both modes serialize the instant in
-UTC. `min`/`max` are inclusive instant bounds entered in UTC and displayed in the active zone; `Intl` handles display
-with the browser's 12/24-hour presentation and no parser dependency. The owning form carries distinct
-`parse`/`min`/`max` errors plus a separate DST gap/overlap error: a nonexistent local time is rejected, and a repeated
-wall time requires explicit disambiguation before an instant is committed. The concrete disambiguation interaction, the
-parser/time-zone conversion dependency and domain disabled-date/time predicates are deferred.
+UTC. See the [third slice](#third-slice-date--time-as-one-instant) for instant bounds, validation and the local overlap
+choice.
 
 Prefer separate controls with narrow types over one mode input returning a large union. A single calendar date uses a
 native input. The time-only contract is approved: `TimePickerComponent` / `cll-time-picker` binds ISO wall time
@@ -509,15 +548,8 @@ after these contracts; do not overload date ranges with instant values.
 Shared inputs: `label`, appropriately typed `min`/`max` (inclusive) and `readonly`; for proposed controls only, optional
 domain disabled-date/time predicates. The approved time control sets `minuteStep=1` and `secondStep=1` (both mapping to
 the native `step`), uses `showSeconds=false` by default, and commits hidden seconds as `00` rather than retaining
-invisible data; `secondStep` applies only when seconds are shown. Domain disabled-date/time predicates are deferred for
-the approved time and date-time controls. The approved date-time control sets `timeZone?: 'local' | 'UTC'`, defaulting
-to `'local'` (the browser's resolved zone); the application configures UTC when needed. The field shows the active mode
-and the user edits only the date and time. Both modes serialize the instant in UTC. The form value's `timeZone` records
-the resolved browser zone in local mode or `'UTC'` in UTC mode. Local mode rejects a nonexistent time in a DST gap and
-requires explicit disambiguation for a repeated wall time, as in T7; the concrete interaction is deferred to
-implementation. Verify that the same entered date and time produces the expected instant in both modes from a non-UTC
-browser zone. `Intl` handles display. The parser/time-zone conversion dependency and DST interaction still need a
-separate reviewed implementation decision.
+invisible data; `secondStep` applies only when seconds are shown. Domain disabled-date/time predicates stay outside both
+approved controls. The date-time control exposes the two interpretation modes described in the third slice.
 
 **Proposed and unavailable (not exported; will not compile).** The date-range contract below documents a planned
 selector only; that clr-lift component is not implemented or exported, so this example cannot compile today. The
@@ -574,8 +606,8 @@ errors, focus, form submission, runtime locale and zone changes. Calendar bounds
 excess events into an accessible per-day list; measure 10,000 supplied events and ensure hidden events do not create
 unbounded DOM. Time and date-time are reviewed; review date ranges, date-time ranges and calendar independently, in that
 order. Revisit date-only admission when a public integration can satisfy the requirements above. Pending: remaining
-value types, time-zone conversion dependency, locale parser, DST UX, range confirmation and calendar demand. No
-controls, parser/DST spike, measurements, or new tests are delivered by this document.
+value types for the Draft controls, range confirmation and calendar demand. Control implementation, measurements and
+acceptance evidence belong in the delivery PRs.
 
 ## Platform delivery requirement
 
@@ -592,14 +624,14 @@ draft, not a valid committed endpoint pair. A display calendar does not own a fo
 ## Compatibility, rollout, and risks
 
 Angular 21 CVA first; native fields required after the platform upgrade for every value picker/range and selectable
-calendar. Intl formats values but is not a complete localized parser or DST conversion engine. Maintainers must approve
-that dependency/adapter decision before shipping local date-time entry; no parser dependency is approved here.
+calendar. Date-time conversion uses the private Temporal adapter specified above and depends on the runtime time-zone
+data. The implementation PR records bundle cost and verifies the production build and three-browser behavior.
 
 ## Review decisions and delivery
 
-T1/T2/T4 cover G1; T3/T5/T7 cover G2; T6 covers G3. Review parser/DST behavior before date-time implementation. Ship
-useful date/time controls independently; calendar demand and event shape remain pending. Form owners must be able to see
-parse errors even when invalid drafts are withheld from committed values.
+T1/T2/T4 cover G1. T3/T5/T7 cover G2. T6 covers G3. Use the merged third slice as the contract for the next date-time
+implementation PR. Ship useful date/time controls independently. Calendar demand and event shape remain pending. Form
+owners must be able to see parse errors even when invalid drafts are withheld from committed values.
 
 ## Demo and validation plan
 

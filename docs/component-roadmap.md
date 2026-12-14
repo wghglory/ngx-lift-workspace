@@ -1,6 +1,6 @@
 # Clarity component roadmap
 
-Updated 2026-12-13. This document records the recommended component sequence only; it does not approve APIs or authorize
+Updated 2026-12-14. This document records the recommended component sequence only; it does not approve APIs or authorize
 implementation. Release, security, acceptance and platform-upgrade work are tracked in GitHub issues and evidenced by PR
 and CI artifacts. YAML viewer/editor work is paused.
 
@@ -27,8 +27,11 @@ on 2026-12-13 (spec rev `3429a3c2`): the native date-input contract is approved 
 time-only slice reached API review on 2026-12-13 (spec rev `7f179b80`), and the date-time slice on 2026-12-13 (spec rev
 `462af143`): the `cll-time-picker` / `TimePickerComponent` and `cll-datetime-picker` / `DateTimePickerComponent` APIs
 are approved but not implemented, so both selectors remain unavailable until delivered. Date-range, date-time-range and
-calendar controls stay Draft. This records review status only; it does not authorize implementation. The date-time
-review defers the parser/time-zone conversion dependency and disabled-date/time predicates to a separate decision.
+calendar controls stay Draft. The
+[date-time slice](design/clr-lift/temporal-controls-design-spec.md#third-slice-date--time-as-one-instant) specifies
+native wall-field parsing, a private Temporal conversion adapter and an explicit earlier/later choice for a repeated
+local time. After [PR #280](https://github.com/wghglory/ngx-lift-workspace/pull/280) merges, the next PR implements that
+contract and runs its planned acceptance checks. Domain disabled-date/time predicates remain outside the slice.
 
 ## Current baseline
 
