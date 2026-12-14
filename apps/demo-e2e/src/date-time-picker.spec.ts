@@ -175,6 +175,41 @@ test('keeps a keyboard partial draft invalid and reveals the parse error on Ente
   await expect(submit.getByTestId('saved-value')).toContainText('2026-12-15T19:30:00.000Z');
 });
 
+test('shows localized parse feedback when native validation blocks requestSubmit @cross-browser-smoke', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', {name: 'Select Language', exact: true}).click();
+  await page.getByRole('menuitem', {name: 'Français', exact: true}).click();
+  const submit = page.getByTestId('date-time-submit');
+  const editor = submit.getByLabel('Exécuter une fois', {exact: true});
+  const parseMessage = submit.getByText('Saisissez une date et une heure complètes et valides.', {exact: true});
+  await editor.focus();
+  await editor.press('Backspace');
+  await expect(editor).toHaveAttribute('aria-invalid', 'true');
+  await expect(parseMessage).toHaveCount(0);
+
+  const events = await editor.evaluate((element: HTMLInputElement) => {
+    const form = element.form;
+    if (!form) throw new Error('Expected the editor to belong to a form');
+    form.noValidate = false;
+    const events: string[] = [];
+    form.addEventListener('invalid', () => events.push('invalid'), {capture: true, once: true});
+    form.addEventListener('submit', () => events.push('submit'), {once: true});
+    form.requestSubmit();
+    return events;
+  });
+  expect(events).toEqual(['invalid']);
+  await expect(parseMessage).toBeVisible();
+  await expect(submit.getByTestId('saved-value')).toBeEmpty();
+  await expect(submit.getByTestId('owner-value')).toContainText('2026-12-15T19:30:42.123Z');
+
+  await editor.fill('2026-12-15T14:30');
+  await editor.evaluate((element: HTMLInputElement) => element.form?.requestSubmit());
+  await expect(submit.getByTestId('saved-value')).toContainText('2026-12-15T19:30:00.000Z');
+  await expect(parseMessage).toHaveCount(0);
+});
+
 for (const theme of ['light', 'dark']) {
   test(`scans the active overlap and gap in ${theme} theme`, async ({page}, testInfo) => {
     await open(page, theme);

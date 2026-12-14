@@ -15,6 +15,7 @@
     (change)="readEditor()"
     (keyup)="readEditor()"
     (keydown.enter)="checkForSubmission()"
+    (invalid)="checkForSubmission()"
   />
   <div [id]="id + '-zone'" class="clr-subtext">
     @if (zone(); as activeZone) {

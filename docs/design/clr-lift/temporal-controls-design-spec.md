@@ -338,10 +338,12 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
 - **Forms and browser coverage.** Validate malformed dates, leap days, partial drafts, native clear, reset and repeated
   invalid-to-valid edits. Mark a malformed or partial draft invalid immediately and show its parse message on blur or
   attempted submit. Recheck native validity on blur and submit even when a partial edit produced no input event. Invalid
-  drafts block submission of an older value. In blur mode, focus movement into the radio group leaves the owner value
-  buffered until focus leaves the composite. In submit mode, the parent sees the selected candidate through `ngSubmit`
-  with Angular’s normal synchronization. Also verify immediate updates in change mode. Exercise `ngModel`, typed
-  Reactive Forms and `toSignalForm` under the [forms contract](forms-compatibility-design-spec.md).
+  drafts block submission of an older value. When a host enables native constraint validation, the editor also reveals
+  the localized parse message on `invalid`, before any submit event. In blur mode, focus movement into the radio group
+  leaves the owner value buffered until focus leaves the composite. In submit mode, the parent sees the selected
+  candidate through `ngSubmit` with Angular’s normal synchronization. Also verify immediate updates in change mode.
+  Exercise `ngModel`, typed Reactive Forms and `toSignalForm` under the
+  [forms contract](forms-compatibility-design-spec.md).
 - **Accessibility and localization.** Run in Chromium, Firefox and WebKit with a non-UTC zone and both 12-hour and
   24-hour browser locales. Verify visible field label, active zone, accessible radio group and options, prompt and error
   announcements, focus order, keyboard and pointer operation, RTL and runtime language switch without losing draft,
