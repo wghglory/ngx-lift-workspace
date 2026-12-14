@@ -29,7 +29,13 @@ import {ClarityIcons, clockIcon, errorStandardIcon, ClrIcon} from '@clr/angular/
 
 import {ClrLiftI18nService} from '../../services/clr-lift-i18n.service';
 import {registerTranslations} from '../../services/translation-registration';
-import {canonicalEpoch, DateTimeCandidate, projectInstant, resolveWallTime} from './date-time-adapter';
+import {
+  canonicalEpoch,
+  DateTimeCandidate,
+  editablePrecision,
+  projectInstant,
+  resolveWallTime,
+} from './date-time-adapter';
 import {dateTimePickerMessages} from './date-time-picker.l10n';
 import {ReprojectionValidation} from './reprojection-validation';
 
@@ -127,15 +133,34 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
   protected readonly maxHint = computed(() => this.boundHint(this.bounds().max));
   protected readonly overlap = computed(() => this.state().candidates.length === 2);
   protected readonly errors = computed(() => (this.disabled() ? null : this.editorErrors()));
+  private readonly availablePrecision = computed(() => {
+    const zone = this.zone();
+    const {min, max, invalid} = this.bounds();
+    if (!zone || invalid || (min === undefined && max === undefined)) return 'minute';
+    return editablePrecision(min, max, zone);
+  });
+  private readonly precisionFeedback = computed(() => {
+    if (this.editorDisabled() || this.readonly()) return '';
+    const precision = this.availablePrecision();
+    if (!precision) return this.i18n.translate('date-time-picker.adjustPrecisionBounds');
+    if (precision === 'second' && !this.showSeconds()) {
+      return this.i18n.translate('date-time-picker.enableSecondsForBounds');
+    }
+    return '';
+  });
   protected readonly message = computed(() => {
     const errors = this.errors();
     if (errors?.['parse'] && this.showParse()) return this.i18n.translate('date-time-picker.parse');
     if (errors?.['dst']?.kind === 'gap') return this.i18n.translate('date-time-picker.gap');
     if (errors?.['dst']?.kind === 'overlap') return this.i18n.translate('date-time-picker.overlap');
-    if (errors?.['min']) return this.i18n.translate('date-time-picker.tooEarly');
-    if (errors?.['max']) return this.i18n.translate('date-time-picker.tooLate');
+    if (errors?.['min']) return this.precisionFeedback() || this.i18n.translate('date-time-picker.tooEarly');
+    if (errors?.['max']) return this.precisionFeedback() || this.i18n.translate('date-time-picker.tooLate');
     if (errors?.['dateTimeConfig']) return this.i18n.translate('date-time-picker.invalidBounds');
     return '';
+  });
+  protected readonly precisionHint = computed(() => {
+    const feedback = this.precisionFeedback();
+    return feedback === this.message() ? '' : feedback;
   });
   protected readonly description = computed(() => {
     const ids = [`${this.id}-zone`];
@@ -143,6 +168,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
     if (this.maxHint()) ids.push(`${this.id}-max`);
     if (this.overlap()) ids.push(`${this.id}-legend`);
     if (this.message()) ids.push(`${this.id}-message`);
+    if (this.precisionHint()) ids.push(`${this.id}-precision`);
     return ids.join(' ');
   });
 

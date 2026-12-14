@@ -59,7 +59,8 @@ legend {
   margin-block-end: var(--clr-base-gap-xs);
 }
 
-[role='status']:empty {
+[role='status']:empty,
+.precision-hint:empty {
   margin-block-start: 0;
 }
 

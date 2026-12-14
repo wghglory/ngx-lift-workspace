@@ -1,5 +1,9 @@
 export const dateTimePickerMessages = {
   en: {
+    enableSecondsForBounds:
+      'No whole-minute time fits these limits. Enable seconds for this field to enter a time within the limits.',
+    adjustPrecisionBounds:
+      'No time can be entered within these limits even with seconds enabled. Adjust the limits to include an editable time.',
     date: 'Date',
     time: 'Time',
     clear: 'Clear date and time',
@@ -18,6 +22,8 @@ export const dateTimePickerMessages = {
     invalidBounds: 'The configured date and time bounds are invalid.',
   },
   'zh-CN': {
+    enableSecondsForBounds: '此范围内没有可输入的整分钟时间。请为此字段启用秒数，以输入范围内的时间。',
+    adjustPrecisionBounds: '即使启用秒数，此范围内也没有可输入的时间。请调整时间范围，使其包含可输入的时间。',
     date: '日期',
     time: '时间',
     clear: '清除日期和时间',
@@ -36,6 +42,8 @@ export const dateTimePickerMessages = {
     invalidBounds: '配置的日期和时间范围无效。',
   },
   'zh-TW': {
+    enableSecondsForBounds: '此範圍內沒有可輸入的整分鐘時間。請為此欄位啟用秒數，以輸入範圍內的時間。',
+    adjustPrecisionBounds: '即使啟用秒數，此範圍內也沒有可輸入的時間。請調整時間範圍，使其包含可輸入的時間。',
     date: '日期',
     time: '時間',
     clear: '清除日期和時間',
@@ -54,6 +62,10 @@ export const dateTimePickerMessages = {
     invalidBounds: '設定的日期和時間範圍無效。',
   },
   de: {
+    enableSecondsForBounds:
+      'Innerhalb dieser Grenzen liegt keine volle Minute. Aktivieren Sie Sekunden für dieses Feld, um eine zulässige Uhrzeit einzugeben.',
+    adjustPrecisionBounds:
+      'Auch mit aktivierten Sekunden lässt sich innerhalb dieser Grenzen keine Uhrzeit eingeben. Passen Sie die Grenzen so an, dass eine Uhrzeit eingegeben werden kann.',
     date: 'Datum',
     time: 'Uhrzeit',
     clear: 'Datum und Uhrzeit löschen',
@@ -72,6 +84,10 @@ export const dateTimePickerMessages = {
     invalidBounds: 'Die konfigurierten Datums- und Zeitgrenzen sind ungültig.',
   },
   es: {
+    enableSecondsForBounds:
+      'No hay ninguna hora de minuto entero dentro de estos límites. Active los segundos en este campo para introducir una hora permitida.',
+    adjustPrecisionBounds:
+      'Incluso con los segundos activados, no se puede introducir ninguna hora dentro de estos límites. Ajuste los límites para incluir una hora que se pueda introducir.',
     date: 'Fecha',
     time: 'Hora',
     clear: 'Borrar fecha y hora',
@@ -90,6 +106,10 @@ export const dateTimePickerMessages = {
     invalidBounds: 'Los límites de fecha y hora configurados no son válidos.',
   },
   fr: {
+    enableSecondsForBounds:
+      'Aucune minute entière ne se trouve dans cet intervalle. Activez les secondes pour ce champ afin de saisir une heure dans les limites.',
+    adjustPrecisionBounds:
+      'Même avec les secondes activées, aucune heure ne peut être saisie dans cet intervalle. Ajustez les limites pour inclure une heure qui peut être saisie.',
     date: 'Date',
     time: 'Heure',
     clear: 'Effacer la date et l’heure',
@@ -108,6 +128,10 @@ export const dateTimePickerMessages = {
     invalidBounds: 'Les limites de date et d’heure configurées sont invalides.',
   },
   ja: {
+    enableSecondsForBounds:
+      'この範囲には分単位で入力できる時刻がありません。このフィールドで秒を有効にして、範囲内の時刻を入力してください。',
+    adjustPrecisionBounds:
+      '秒を有効にしても、この範囲内の時刻は入力できません。入力できる時刻が含まれるように範囲を調整してください。',
     date: '日付',
     time: '時刻',
     clear: '日付と時刻をクリア',
@@ -126,6 +150,10 @@ export const dateTimePickerMessages = {
     invalidBounds: '設定された日時の範囲が無効です。',
   },
   ko: {
+    enableSecondsForBounds:
+      '이 범위에는 분 단위로 입력할 수 있는 시간이 없습니다. 이 필드에 초를 표시하도록 설정한 후 범위 내 시간을 입력하세요.',
+    adjustPrecisionBounds:
+      '초를 표시해도 이 범위에 입력할 수 있는 시간이 없습니다. 입력 가능한 시간이 포함되도록 범위를 조정하세요.',
     date: '날짜',
     time: '시간',
     clear: '날짜 및 시간 지우기',
@@ -144,6 +172,10 @@ export const dateTimePickerMessages = {
     invalidBounds: '설정된 날짜와 시간 범위가 올바르지 않습니다.',
   },
   nl: {
+    enableSecondsForBounds:
+      'Binnen deze grenzen valt geen hele minuut. Schakel seconden voor dit veld in om een toegestane tijd in te voeren.',
+    adjustPrecisionBounds:
+      'Ook met seconden ingeschakeld kan binnen deze grenzen geen tijd worden ingevoerd. Pas de grenzen aan zodat er een invoerbare tijd binnen valt.',
     date: 'Datum',
     time: 'Tijd',
     clear: 'Datum en tijd wissen',
@@ -162,6 +194,10 @@ export const dateTimePickerMessages = {
     invalidBounds: 'De ingestelde datum- en tijdgrenzen zijn ongeldig.',
   },
   'pt-BR': {
+    enableSecondsForBounds:
+      'Nenhum minuto inteiro está dentro desses limites. Ative os segundos neste campo para inserir um horário permitido.',
+    adjustPrecisionBounds:
+      'Mesmo com os segundos ativados, não é possível inserir um horário dentro desses limites. Ajuste os limites para incluir um horário que possa ser inserido.',
     date: 'Data',
     time: 'Hora',
     clear: 'Limpar data e hora',
@@ -180,6 +216,10 @@ export const dateTimePickerMessages = {
     invalidBounds: 'Os limites de data e horário configurados são inválidos.',
   },
   ru: {
+    enableSecondsForBounds:
+      'В этих пределах нет времени с точностью до целой минуты. Включите секунды для этого поля, чтобы ввести допустимое время.',
+    adjustPrecisionBounds:
+      'Даже при включённых секундах в этих пределах нельзя ввести время. Измените границы, чтобы в интервале было время, которое можно ввести.',
     date: 'Дата',
     time: 'Время',
     clear: 'Очистить дату и время',

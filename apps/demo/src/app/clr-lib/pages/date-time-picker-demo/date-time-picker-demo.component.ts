@@ -36,6 +36,7 @@ export class DateTimePickerDemoComponent {
 
   protected readonly zone = signal<'local' | 'UTC'>('local');
   protected readonly readonly = signal(false);
+  protected readonly scheduleShowSeconds = signal(false);
   protected readonly window = signal<keyof typeof windows>('standard');
   protected readonly bounds = computed(() => windows[this.window()]);
   protected readonly runAt = new FormControl<RunTime>(
@@ -93,24 +94,30 @@ export class RunTimeExample {
 `);
 
   protected readonly blurCode = highlight(`import {Component} from '@angular/core';
-import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {FormControl, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {DateTimePickerComponent} from 'clr-lift';
 
 @Component({
-  imports: [DateTimePickerComponent, ReactiveFormsModule],
+  imports: [DateTimePickerComponent, FormsModule, ReactiveFormsModule],
   template: \`
     <form [formGroup]="form" (ngSubmit)="save(submitButton)">
+      <label>
+        <input type="checkbox" [(ngModel)]="showSeconds" [ngModelOptions]="{standalone: true}" />
+        Show seconds
+      </label>
       <cll-datetime-picker
         label="Run once"
         formControlName="runAt"
         min="2026-11-01T05:00:00.000Z"
         max="2026-11-01T07:00:00.000Z"
+        [showSeconds]="showSeconds"
       />
       <button #submitButton type="submit">Save</button>
     </form>
   \`,
 })
 export class RunTimeExample {
+  showSeconds = false;
   readonly form = new FormGroup({
     runAt: new FormControl<{instant: string; timeZone: string} | null>(
       {

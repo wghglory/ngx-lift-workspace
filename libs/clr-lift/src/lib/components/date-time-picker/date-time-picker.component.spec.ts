@@ -67,12 +67,14 @@ describe('DateTimePickerComponent', () => {
   let host: ReactiveHost;
   let editor: HTMLInputElement;
   let dateEditor: HTMLInputElement;
+  let browserZone: string;
 
   beforeEach(() => {
     // Default Intl formatting resolves the simulated browser zone. Explicit zones still use real Intl.
     const format = Intl.DateTimeFormat;
+    browserZone = 'America/New_York';
     vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locale, options) {
-      return format(locale, {timeZone: 'America/New_York', ...options});
+      return format(locale, {timeZone: browserZone, ...options});
     });
   });
 
@@ -100,6 +102,80 @@ describe('DateTimePickerComponent', () => {
   function wall(): string {
     return [dateEditor.value, editor.value].filter(Boolean).join('T');
   }
+
+  it('explains a subsecond Shanghai window while retaining exact untouched saves and directional errors', async () => {
+    browserZone = 'Asia/Shanghai';
+    await mount('submit');
+    const exact = {...saved, instant: '2026-11-01T05:30:20.456Z'};
+    const min = '2026-11-01T05:30:20.100Z';
+    const max = '2026-11-01T05:30:20.900Z';
+    const guidance = 'No time can be entered within these limits even with seconds enabled.';
+    host.min.set(min);
+    host.max.set(max);
+    host.control.setValue(exact);
+    fixture.detectChanges();
+
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    expect(wall()).toBe('2026-11-01T13:30');
+    expect(host.control.status).toBe('VALID');
+    expect(editor.getAttribute('aria-invalid')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(guidance);
+    submit();
+    expect(host.saves).toEqual([exact]);
+    expect(changes).not.toHaveBeenCalled();
+
+    edit('2026-11-01T13:29');
+    edit('2026-11-01T13:30');
+    expect(host.control.errors).toEqual({min: {min, actual: '2026-11-01T05:30:00.000Z'}});
+    expect(editor.getAttribute('aria-invalid')).toBe('true');
+    edit('2026-11-01T13:31');
+    expect(host.control.errors).toEqual({max: {max, actual: '2026-11-01T05:31:00.000Z'}});
+    submit();
+    expect(host.saves).toEqual([exact]);
+
+    host.showSeconds.set(true);
+    fixture.detectChanges();
+    edit('2026-11-01T13:30:20');
+    expect(host.control.errors).toEqual({min: {min, actual: '2026-11-01T05:30:20.000Z'}});
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(guidance);
+    submit();
+    expect(host.saves).toEqual([exact]);
+  });
+
+  it('explains when enabling seconds helps and updates the guidance with live bounds', async () => {
+    browserZone = 'Asia/Shanghai';
+    await mount();
+    const exact = {...saved, instant: '2026-11-01T05:30:20.456Z'};
+    host.min.set('2026-11-01T05:30:20.100Z');
+    host.max.set('2026-11-01T05:30:21.000Z');
+    host.control.setValue(exact);
+    fixture.detectChanges();
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    const notice = fixture.nativeElement.querySelector('[id$="-precision"]') as HTMLElement;
+    expect(notice.textContent).toContain('Enable seconds for this field');
+    expect(editor.getAttribute('aria-describedby')?.split(' ')).toContain(notice.id);
+
+    host.showSeconds.set(true);
+    fixture.detectChanges();
+    expect(notice.textContent.trim()).toBe('');
+    expect(host.control.value).toBe(exact);
+    expect(changes).not.toHaveBeenCalled();
+    edit('2026-11-01T13:30:21');
+    expect(host.control.valid).toBe(true);
+    expect(host.control.value?.instant).toBe('2026-11-01T05:30:21.000Z');
+
+    host.showSeconds.set(false);
+    fixture.detectChanges();
+    expect(notice.textContent).toContain('Enable seconds for this field');
+    host.max.set('2026-11-01T05:31:00.000Z');
+    fixture.detectChanges();
+    expect(notice.textContent.trim()).toBe('');
+    edit('2026-10-31T13:31');
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('earliest allowed time');
+    expect(notice.textContent.trim()).toBe('');
+  });
 
   function submit() {
     (editor.form as HTMLFormElement).dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));

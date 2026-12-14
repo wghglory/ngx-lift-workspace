@@ -287,7 +287,8 @@ controls locale-specific segment presentation. Missing fields and native `badInp
 fields or using the composite Clear action commits null. Read both fields on input, change, blur and submission and keep
 an incomplete draft distinct from a deliberate clear. Show parse feedback after blur or attempted submission, and apply
 the Clarity error treatment and `aria-invalid` only while the actionable message is visible. Link feedback to both
-fields and to occurrence choices when relevant. Use one visible live status region.
+fields and to occurrence choices when relevant. Use a live status region for errors and announce changes to the interval
+guidance.
 
 Use `step="60"` and minute display by default. The optional boolean `showSeconds` uses the time-picker convention and
 changes the step to one second. Fractional seconds and UTC suffixes never appear in the editors. Project written values
@@ -296,6 +297,12 @@ and reprojection preserve the original seconds, milliseconds and stored zone. A 
 new visible wall fields with seconds zero at minute precision and milliseconds zero at either precision. Choosing an
 occurrence for an unchanged wall time changes its offset and preserves its existing wall precision. Changing precision
 updates the display of an accepted value without emitting a user edit.
+
+Assess editability across the entire inclusive interval in the active zone. Check wall-time ticks within each constant
+UTC offset segment so gaps and repeated times respect the true instant bounds. If no editable minute fits and a whole
+second fits, explain how to enable seconds. If no editable second fits, explain that the limits must be adjusted. The
+notice is associated with both editors. An out-of-range edit uses this explanation in its existing error feedback and
+preserves the Angular `min` or `max` error. A valid exact write remains valid and can be saved untouched.
 
 Reject malformed and unrepresentable fields with `parse`, including impossible Gregorian dates, hour 24 and leap
 seconds. Validate numeric components and use `Temporal.PlainDateTime.from(fields, {overflow: "reject"})` to reject
@@ -359,6 +366,13 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
   Earlier produces `min` and Later is valid at equality. Move both bounds to `2026-11-01T05:30:00.000Z`. Earlier is
   valid at equality and Later produces `max`. Changing bounds revalidates without selecting a candidate, clamping, or
   rewriting the owner value.
+- **Bounds between editable ticks.** In Shanghai, write `2026-11-01T05:30:20.456Z` when the inclusive bounds are
+  `05:30:20.100Z` and `05:30:20.900Z` on the same day. An untouched save retains that instant. An edit to `13:30`
+  reports `min`, and `13:31` reports `max`. Both explain that the limits must be adjusted even with seconds enabled.
+  Widen the upper bound to `05:30:21.000Z` and verify that the minute editor now suggests enabling seconds and that
+  `13:30:21` is selectable in seconds mode. Widen it to `05:31:00.000Z` and verify that the whole-minute endpoint is
+  selectable and the guidance clears. At a spring gap, verify that the first post-transition instant is selectable at
+  equality. In an overlap, check each occurrence independently against inclusive instant bounds.
 - **Forms and browser coverage.** Validate malformed dates, leap days, partial drafts, native clear, reset and repeated
   invalid-to-valid edits. Mark a malformed or partial draft invalid in the form immediately. On blur or attempted
   submit, reveal the parse message and its visual and accessible invalid state together. Recheck native validity on blur

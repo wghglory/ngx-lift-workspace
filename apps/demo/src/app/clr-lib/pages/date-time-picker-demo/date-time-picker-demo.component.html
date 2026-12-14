@@ -67,6 +67,10 @@
             </select>
           </label>
           <label>
+            <input type="checkbox" [(ngModel)]="scheduleShowSeconds" [ngModelOptions]="{standalone: true}" />
+            {{ 'dateTimeDemo.showSeconds' | translate }}
+          </label>
+          <label>
             <input
               #readonlyToggle
               type="checkbox"
@@ -83,6 +87,7 @@
           [min]="bounds().min"
           [max]="bounds().max"
           [readonly]="readonly()"
+          [showSeconds]="scheduleShowSeconds()"
         />
         <div cds-layout="horizontal gap:xs wrap">
           <button #submitButton type="submit" class="btn btn-primary">{{ 'common.save' | translate }}</button>
@@ -94,7 +99,7 @@
           {{ 'dateTimeDemo.owner' | translate }}
           @if (runAt.value; as value) {
             <time data-testid="owner-value" [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">
-              {{ display(value) }}
+              {{ display(value, scheduleShowSeconds()) }}
             </time>
           } @else {
             {{ 'dateTimeDemo.empty' | translate }}
@@ -104,7 +109,9 @@
           @if (saved() !== undefined) {
             {{ 'dateTimeDemo.saved' | translate }}
             @if (saved(); as value) {
-              <time [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">{{ display(value) }}</time>
+              <time [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">
+                {{ display(value, scheduleShowSeconds()) }}
+              </time>
             } @else {
               {{ 'dateTimeDemo.empty' | translate }}
             }

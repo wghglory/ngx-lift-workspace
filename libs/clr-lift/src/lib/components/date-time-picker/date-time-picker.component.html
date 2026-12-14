@@ -69,6 +69,7 @@
   @if (maxHint(); as hint) {
     <div [id]="id + '-max'" class="clr-subtext">{{ i18n.translate('date-time-picker.max', hint) }}</div>
   }
+  <div [id]="id + '-precision'" class="clr-subtext precision-hint" aria-live="polite">{{ precisionHint() }}</div>
   @if (overlap()) {
     <fieldset class="occurrences" [disabled]="editorDisabled() || readonly()">
       <legend [id]="id + '-legend'">{{ i18n.translate('date-time-picker.occurrences') }}</legend>

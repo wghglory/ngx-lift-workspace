@@ -11,6 +11,10 @@ const lowerError = 'Choose a time at or after the earliest allowed time.';
 const upperError = 'Choose a time at or before the latest allowed time.';
 const parseError = 'Enter a complete, valid date and time.';
 const overlapError = 'This time occurs twice. Choose an occurrence.';
+const adjustBounds =
+  'No time can be entered within these limits even with seconds enabled. Adjust the limits to include an editable time.';
+const enableSeconds =
+  'No whole-minute time fits these limits. Enable seconds for this field to enter a time within the limits.';
 
 test.use({timezoneId: 'America/New_York', locale: 'en-US'});
 
@@ -29,6 +33,34 @@ function demo(page: Page, example: 'change' | 'blur' | 'submit') {
     second: picker.getByRole('radio', {name: 'Later (UTC-05:00)'}),
     window: section.getByLabel('Scheduling window'),
   };
+}
+
+async function configureWindow(
+  page: Page,
+  bounds: {min: string; max: string},
+  value?: {instant: string; timeZone: string},
+) {
+  // The development demo supplies the real blur-mode form. Inject precise test bounds without adding a demo preset.
+  await page.evaluate(
+    ({bounds, value}) => {
+      const element = document.querySelector('app-date-time-picker-demo');
+      const {ng} = window as unknown as {
+        ng: {
+          getComponent(element: Element): {
+            bounds: () => typeof bounds;
+            runAt: {setValue(value: {instant: string; timeZone: string}): void};
+          };
+          applyChanges(component: object): void;
+        };
+      };
+      if (!element || !ng) throw new Error('Expected the date-time demo in the development build');
+      const component = ng.getComponent(element);
+      component.bounds = () => bounds;
+      if (value) component.runAt.setValue(value);
+      ng.applyChanges(component);
+    },
+    {bounds, value},
+  );
 }
 
 async function open(page: Page, theme = 'light') {
@@ -422,4 +454,101 @@ test.describe('Shanghai browser', () => {
     await expect(fields.saved.locator('time')).toHaveAttribute('datetime', '2026-11-01T07:00:00.000Z');
     await expect(fields.saved.locator('time')).toHaveAttribute('data-zone', 'Asia/Shanghai');
   });
+
+  test('explains an impossible window and keeps an unchanged exact value savable @cross-browser-smoke', async ({
+    page,
+  }) => {
+    await open(page);
+    const fields = demo(page, 'blur');
+    const exact = {instant: '2026-11-01T05:30:20.456Z', timeZone: 'Asia/Shanghai'};
+    const min = '2026-11-01T05:30:20.100Z';
+    await configureWindow(page, {min, max: '2026-11-01T05:30:20.900Z'}, exact);
+
+    await expect(fields.time).toHaveValue('13:30');
+    await expectValid(fields);
+    await expect(fields.time).toHaveAccessibleDescription(/Adjust the limits to include an editable time/);
+    await expect(fields.picker.getByText(adjustBounds, {exact: true})).toBeVisible();
+    await fields.save.click();
+    await expect(fields.saved.locator('time')).toHaveAttribute('datetime', exact.instant);
+
+    await fields.time.fill('13:29');
+    await fields.time.fill('13:30');
+    await expectError(fields, adjustBounds);
+    await fields.time.fill('13:31');
+    await expectError(fields, adjustBounds);
+    await fields.time.press('Enter');
+    await expect(fields.saved).toBeEmpty();
+
+    const seconds = fields.section.getByRole('checkbox', {name: 'Show seconds'});
+    await seconds.check();
+    await expect(fields.time).toHaveAttribute('step', '1');
+    await fields.time.fill('13:30:20');
+    await expectError(fields, adjustBounds);
+    await fields.save.click();
+    await expect(fields.saved).toBeEmpty();
+
+    await configureWindow(page, {min, max: '2026-11-01T05:30:21.000Z'}, exact);
+    await seconds.uncheck();
+    await expect(fields.time).toHaveValue('13:30');
+    await expectValid(fields);
+    await expect(fields.date).toHaveAccessibleDescription(/Enable seconds for this field/);
+    await expect(fields.picker.getByText(enableSeconds, {exact: true})).toBeVisible();
+    await fields.time.fill('13:31');
+    await expectError(fields, enableSeconds);
+    await seconds.check();
+    await expect(fields.time).toHaveAttribute('step', '1');
+    await fields.time.fill('13:30:21');
+    await expectValid(fields);
+    await expect(fields.picker.getByText(enableSeconds, {exact: true})).toHaveCount(0);
+    await fields.save.click();
+    await expect(fields.saved.locator('time')).toHaveAttribute('datetime', '2026-11-01T05:30:21.000Z');
+
+    await seconds.uncheck();
+    await expect(fields.picker.getByText(enableSeconds, {exact: true})).toBeVisible();
+    await configureWindow(page, {min, max: '2026-11-01T05:31:00.000Z'});
+    await expect(fields.picker.getByText(enableSeconds, {exact: true})).toHaveCount(0);
+    await fields.date.fill('2026-10-31');
+    await expectError(fields, lowerError);
+    await enter(fields, '2026-11-01', '13:31');
+    await fields.save.click();
+    await expect(fields.saved.locator('time')).toHaveAttribute('datetime', '2026-11-01T05:31:00.000Z');
+  });
+});
+
+test('checks precision across a DST gap boundary and both overlap occurrences @cross-browser-smoke', async ({page}) => {
+  await open(page);
+  const fields = demo(page, 'blur');
+  const beforeGap = '2026-03-08T06:59:59.100Z';
+  const firstAfterGap = '2026-03-08T07:00:00.000Z';
+  await configureWindow(
+    page,
+    {min: beforeGap, max: '2026-03-08T06:59:59.999Z'},
+    {
+      instant: '2026-03-08T06:59:59.456Z',
+      timeZone: 'America/New_York',
+    },
+  );
+  await expect(fields.picker.getByText(adjustBounds, {exact: true})).toBeVisible();
+  await configureWindow(page, {min: beforeGap, max: firstAfterGap});
+  await expect(fields.picker.getByText(adjustBounds, {exact: true})).toHaveCount(0);
+  await fields.time.fill('02:30');
+  await expectError(fields, 'This time does not exist in this time zone. Choose a different time.');
+  await fields.save.click();
+  await expect(fields.saved).toBeEmpty();
+  await fields.time.fill('03:00');
+  await fields.save.click();
+  await expect(fields.saved.locator('time')).toHaveAttribute('datetime', firstAfterGap);
+
+  await configureWindow(page, {min: earlier, max: earlier}, {instant: earlier, timeZone: 'America/New_York'});
+  await expect(fields.first).toBeChecked();
+  await expectValid(fields);
+  await fields.second.check();
+  await expectError(fields, upperError);
+  await configureWindow(page, {min: later, max: later});
+  await expectValid(fields);
+  await fields.save.click();
+  await expect(fields.saved.locator('time')).toHaveAttribute('datetime', later);
+  await fields.first.check();
+  await expectError(fields, lowerError);
+  await expect(fields.picker.getByText(adjustBounds, {exact: true})).toHaveCount(0);
 });
