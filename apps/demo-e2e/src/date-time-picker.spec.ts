@@ -348,6 +348,34 @@ test('switches supported languages in a mounted overlap @locale-coverage', async
   }
 });
 
+test('keeps the French heading and clear action in view at narrow RTL widths', async ({page}) => {
+  await open(page);
+  await page.getByRole('button', {name: 'Select Language', exact: true}).click();
+  await page.getByRole('menuitem', {name: 'Français', exact: true}).click();
+  const section = page.getByTestId('date-time-change');
+  await expect(section.getByLabel('Heure', {exact: true})).toHaveValue('19:30');
+  await page.setViewportSize({width: 390, height: 844});
+  await section.evaluate((element) => {
+    element.setAttribute('dir', 'rtl');
+    document.documentElement.style.fontSize = '160%';
+  });
+
+  const layout = await section.evaluate((element) => {
+    const picker = element.querySelector('cll-datetime-picker');
+    const title = element.querySelector('h3')?.getBoundingClientRect();
+    const layoutButtons = element.querySelector('.layout-toggle-group')?.getBoundingClientRect();
+    if (!picker || !title || !layoutButtons) throw new Error('Expected the picker and playground header');
+    return {
+      pickerFits: picker.scrollWidth <= picker.clientWidth,
+      headerFits: title.left >= layoutButtons.right,
+    };
+  });
+  expect(layout).toEqual({pickerFits: true, headerFits: true});
+  await section.getByRole('button', {name: 'Effacer la date et l’heure'}).click();
+  await expect(section.getByLabel('Date', {exact: true})).toHaveValue('');
+  await expect(section.getByLabel('Heure', {exact: true})).toHaveValue('');
+});
+
 test.describe('French browser in a half-hour overlap', () => {
   test.use({timezoneId: 'Australia/Lord_Howe', locale: 'fr-FR'});
 

@@ -43,7 +43,12 @@ legend {
 }
 
 .clear-button {
+  block-size: auto;
   margin: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--clr-btn-appearance-form-height);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .occurrences {

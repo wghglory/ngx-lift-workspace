@@ -390,7 +390,7 @@ Angular integration tests cover exact values, validation, bounds, reset, disable
 submission. Playwright exercises the demo in Chromium, Firefox and WebKit, including keyboard choice and scoped light
 and dark accessibility scans. The package verifier compiles a strict installed consumer and compares production bundles
 with and without the date-time picker. With the Angular 21 production optimizer, adding the picker to a packed consumer
-adds about 181 KiB minified (53 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
+adds about 189 KiB minified (55 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
 JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
 Independent language acceptance remains pending. The existing maintainer waiver applies to manual assistive-technology
 assessment.
