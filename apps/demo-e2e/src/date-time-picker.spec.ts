@@ -31,6 +31,14 @@ async function tabTo(page: Page, target: Locator, key: string) {
   await expect(target).toBeFocused();
 }
 
+async function clearDateSegment(page: Page, editor: Locator) {
+  // The native date segment needs pointer focus in WebKitGTK before it handles editing keys.
+  await editor.click({position: {x: 12, y: 10}});
+  await page.keyboard.press('Backspace');
+  await expect(editor).toHaveJSProperty('value', '');
+  await expect(editor).toHaveAttribute('aria-invalid', 'true');
+}
+
 test('resolves local and UTC writes and keeps milliseconds @cross-browser-smoke', async ({page}) => {
   await open(page);
   const change = page.getByTestId('date-time-change');
@@ -160,10 +168,7 @@ test('keeps a keyboard partial draft invalid and reveals the parse error on Ente
   const submit = page.getByTestId('date-time-submit');
   const editor = submit.getByLabel('Run once', {exact: true});
   const parseMessage = submit.getByText('Enter a complete, valid date and time.', {exact: true});
-  await editor.focus();
-  await editor.press('Backspace');
-  await expect(editor).toHaveJSProperty('value', '');
-  await expect(editor).toHaveAttribute('aria-invalid', 'true');
+  await clearDateSegment(page, editor);
   await expect(parseMessage).toHaveCount(0);
   await editor.press('Enter');
   await expect(parseMessage).toBeVisible();
@@ -184,9 +189,7 @@ test('shows localized parse feedback when native validation blocks requestSubmit
   const submit = page.getByTestId('date-time-submit');
   const editor = submit.getByLabel('Exécuter une fois', {exact: true});
   const parseMessage = submit.getByText('Saisissez une date et une heure complètes et valides.', {exact: true});
-  await editor.focus();
-  await editor.press('Backspace');
-  await expect(editor).toHaveAttribute('aria-invalid', 'true');
+  await clearDateSegment(page, editor);
   await expect(parseMessage).toHaveCount(0);
 
   const events = await editor.evaluate((element: HTMLInputElement) => {

@@ -130,6 +130,8 @@ describe('DateTimePickerComponent', () => {
     edit('2026-03-08T02:30');
     expect(host.control.errors).toEqual({dst: {kind: 'gap'}});
     expect(host.form.invalid).toBe(true);
+    expect(host.sf.invalid()).toBe(true);
+    expect(host.sf.fields.runAt.errors()).toEqual({dst: {kind: 'gap'}});
     const changes = vi.fn();
     const formChanges = vi.fn();
     host.control.valueChanges.subscribe(changes);
@@ -140,7 +142,36 @@ describe('DateTimePickerComponent', () => {
     expect(host.control.value).toBe(saved);
     expect(host.control.valid).toBe(true);
     expect(host.form.valid).toBe(true);
+    expect(host.sf.valid()).toBe(true);
+    expect(host.sf.fields.runAt.errors()).toBeNull();
     expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(changes).not.toHaveBeenCalled();
+    expect(formChanges).not.toHaveBeenCalled();
+  });
+
+  it('reports an unrepresentable local projection through the facade without emitting a value event', async () => {
+    await mount();
+    host.zone.set('UTC');
+    fixture.detectChanges();
+    const value = {instant: '0001-01-01T00:00:00.000Z', timeZone: 'UTC'};
+    host.control.setValue(value);
+    fixture.detectChanges();
+    expect(host.sf.valid()).toBe(true);
+    expect(editor.value).toMatch(/^0001-01-01T00:00/);
+    const changes = vi.fn();
+    const formChanges = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    host.form.valueChanges.subscribe(formChanges);
+
+    host.zone.set('local');
+    fixture.detectChanges();
+    expect(editor.value).toBe('');
+    expect(editor.getAttribute('aria-invalid')).toBe('true');
+    expect(host.control.errors).toEqual({parse: true});
+    expect(host.form.invalid).toBe(true);
+    expect(host.sf.invalid()).toBe(true);
+    expect(host.sf.fields.runAt.errors()).toEqual({parse: true});
+    expect(host.sf.fields.runAt.value()).toEqual(value);
     expect(changes).not.toHaveBeenCalled();
     expect(formChanges).not.toHaveBeenCalled();
   });

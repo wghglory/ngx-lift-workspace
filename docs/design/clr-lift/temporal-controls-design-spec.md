@@ -254,9 +254,9 @@ revision `462af143`.
   edit, or `"UTC"` for a UTC edit. The component shows the active zone. For display, project a written instant into the
   active zone. A programmatic write or mode change never emits a user edit or rewrites the stored zone metadata. A mode
   change discards unresolved edits and reprojects the latest accepted value, including a value Angular is buffering.
-  When reprojection changes validation, update Angular Forms silently to avoid emitting the unchanged value through
-  `valueChanges`. Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor until that
-  zone is available.
+  When reprojection changes validation, recompute and publish the new form status without emitting the unchanged value
+  through `valueChanges`. Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor
+  until that zone is available.
 - **Inputs.** Supply a visible `label` and optional `timeZone`, `min`, `max`, and `readonly`. Use Angular Forms to
   disable the control. `readonly` leaves the selected occurrence visible and prevents editing.
 - **Bounds and errors.** Accept canonical UTC ISO strings for inclusive `min` and `max`. Show configured bounds in the

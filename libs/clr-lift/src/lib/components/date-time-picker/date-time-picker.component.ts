@@ -133,7 +133,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
       this.browserZone.set(Intl.DateTimeFormat().resolvedOptions().timeZone);
       this.restoreAccepted();
       if (this.timeZone() === 'local') {
-        this.refreshValidation(false);
+        this.refreshValidation(true);
       }
       const form = this.editor()?.nativeElement.form;
       if (form) {
@@ -146,7 +146,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
   ngOnChanges(changes: SimpleChanges<DateTimePickerComponent>): void {
     if (changes.timeZone || (changes.readonly && this.readonly() && this.hasUnresolvedEdit())) this.restoreAccepted();
     if (changes.timeZone || changes.min || changes.max || changes.readonly) {
-      this.refreshValidation(!changes.timeZone);
+      this.refreshValidation(!!changes.timeZone);
     }
   }
 
@@ -187,15 +187,19 @@ export class DateTimePickerComponent implements ControlValueAccessor, Validator,
     return this.boundsError(epoch);
   }
 
-  private refreshValidation(emitEvent = true): void {
-    if (!this.owner || this.owner.disabled) return;
+  private refreshValidation(statusOnly = false): void {
+    const owner = this.owner;
+    if (!owner || owner.disabled) return;
     // Angular revalidates on a committed CVA change. Avoid emitting a second
     // control value notification when only presentation changed.
-    if (JSON.stringify(this.validationFor(this.owner.value)) !== JSON.stringify(this.lastValidation)) {
-      if (emitEvent) this.onValidatorChange();
-      // Angular's validator callback also emits valueChanges for the unchanged value.
-      // Zone projection is a programmatic update of the display and its validity.
-      else this.owner.updateValueAndValidity({emitEvent: false});
+    if (JSON.stringify(this.validationFor(owner.value)) === JSON.stringify(this.lastValidation)) return;
+    if (statusOnly) {
+      // Run the full validator pipeline, then publish its errors through Angular's
+      // status-only API so the child and ancestor observers see the result.
+      owner.updateValueAndValidity({emitEvent: false});
+      owner.setErrors(owner.errors);
+    } else {
+      this.onValidatorChange();
     }
   }
 
