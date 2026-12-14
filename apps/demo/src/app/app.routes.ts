@@ -484,6 +484,13 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'date-time-picker',
+            loadComponent: () =>
+              import('./clr-lib/pages/date-time-picker-demo/date-time-picker-demo.component').then(
+                (module) => module.DateTimePickerDemoComponent,
+              ),
+          },
+          {
             path: 'upload',
             loadComponent: () =>
               import('./clr-lib/pages/upload-demo/upload-demo.component').then((module) => module.UploadDemoComponent),

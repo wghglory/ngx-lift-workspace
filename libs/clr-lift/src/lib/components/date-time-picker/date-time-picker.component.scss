@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.clr-input {
+  align-self: flex-start;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+fieldset {
+  border: 0;
+  margin: 0.5rem 0 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+legend {
+  margin-block-end: 0.25rem;
+  padding: 0;
+}

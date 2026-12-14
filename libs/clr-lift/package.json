@@ -32,7 +32,9 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@js-temporal/polyfill": "0.5.1"
+  },
   "sideEffects": false,
   "exports": {
     "./devtools": {

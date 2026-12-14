@@ -4,8 +4,8 @@ Status: **Date-only, time-only and date-time slices API reviewed; remaining temp
 maintainers. Package: clr-lift. Updated December 14, 2026. Approval: the date-only native-input contract was approved on
 December 13, 2026 at spec revision `3429a3c2`; the time-only `cll-time-picker` / `TimePickerComponent` contract on
 December 13, 2026 at `7f179b80`; and the date-time `cll-datetime-picker` / `DateTimePickerComponent` contract on
-December 13, 2026 at `462af143`. Date-range, date-time-range and calendar APIs remain pending. All proposed symbols and
-examples are unavailable until implemented and verified.
+December 13, 2026 at `462af143`. The date-time slice is implemented on this branch. Date-range, date-time-range and
+calendar APIs remain pending.
 
 ## Applicable contracts
 
@@ -243,9 +243,8 @@ is changed by this review.
 `cll-datetime-picker` contract; date-range, date-time-range and calendar controls remain Draft.** The reviewed field
 captures one wall date and time and commits a single UTC instant, leaving the choice of local or UTC interpretation to
 the application. The browser supplies editing through a native `<input type="datetime-local">` in a Clarity-styled
-wrapper; the owning Angular form carries validation and commit timing. This review approves the date-time API only; it
-does not authorize implementation, and the selector stays unavailable until the component is implemented and verified.
-The implementation decisions below complete the contract for
+wrapper. The owning Angular form carries validation and commit timing. The date-time slice ships these reviewed
+decisions through the root `clr-lift` export. The implementation decisions below complete the contract for
 [PR #280](https://github.com/wghglory/ngx-lift-workspace/pull/280). The dated API approval above records the scope of
 revision `462af143`.
 
@@ -255,14 +254,18 @@ revision `462af143`.
   edit, or `"UTC"` for a UTC edit. The component shows the active zone. For display, project a written instant into the
   active zone. A programmatic write or mode change never emits a user edit or rewrites the stored zone metadata. A mode
   change discards unresolved edits and reprojects the latest accepted value, including a value Angular is buffering.
-  Resolve the browser zone after hydration. Local mode renders an empty, non-editable editor until that zone is
-  available.
+  When reprojection changes validation, recompute and publish the new form status without emitting the unchanged value
+  through `valueChanges`. Publish completion of pending control and ancestor validators through the same status channel.
+  Angular owns validator execution and cancellation. Resolve the browser zone after hydration. Local mode renders an
+  empty, non-editable editor until that zone is available.
+- **Inputs.** Supply a visible `label` and optional `timeZone`, `min`, `max`, and `readonly`. Use Angular Forms to
+  disable the control. `readonly` leaves the selected occurrence visible and prevents editing.
 - **Bounds and errors.** Accept canonical UTC ISO strings for inclusive `min` and `max`. Show configured bounds in the
   active zone, with the UTC offset so overlap bounds remain distinguishable. Compare epoch milliseconds in the Angular
   validator. Native wall-time bounds cannot tell the two occurrences apart, so keep these bounds out of the native
   `min`/`max` attributes. A resolved candidate outside a bound stays visible and exposes `min` or `max`. A malformed or
   partial draft exposes `parse`. A gap or unresolved overlap exposes `{dst: {kind: "gap" | "overlap"}}` before a bounds
-  comparison. The shared invalid-bounds configuration rule applies.
+  comparison. A noncanonical bound or reversed bounds reports `{dateTimeConfig: true}`.
 - **Scope.** Implement this slice in the next PR after PR #280 merges. Date-range, date-time-range, calendar and domain
   disabled-date/time predicates stay outside this slice.
 
@@ -336,17 +339,35 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
 - **Forms and browser coverage.** Validate malformed dates, leap days, partial drafts, native clear, reset and repeated
   invalid-to-valid edits. Mark a malformed or partial draft invalid immediately and show its parse message on blur or
   attempted submit. Recheck native validity on blur and submit even when a partial edit produced no input event. Invalid
-  drafts block submission of an older value. In blur mode, focus movement into the radio group leaves the owner value
-  buffered until focus leaves the composite. In submit mode, the parent sees the selected candidate through `ngSubmit`
-  with Angular’s normal synchronization. Also verify immediate updates in change mode. Exercise `ngModel`, typed
-  Reactive Forms and `toSignalForm` under the [forms contract](forms-compatibility-design-spec.md).
+  drafts block submission of an older value. When a host enables native constraint validation, the editor also reveals
+  the localized parse message on `invalid`, before any submit event. In blur mode, focus movement into the radio group
+  leaves the owner value buffered until focus leaves the composite. In submit mode, the parent sees the selected
+  candidate through `ngSubmit` with Angular’s normal synchronization. Also verify immediate updates in change mode.
+  Exercise `ngModel`, typed Reactive Forms and `toSignalForm` under the
+  [forms contract](forms-compatibility-design-spec.md).
 - **Accessibility and localization.** Run in Chromium, Firefox and WebKit with a non-UTC zone and both 12-hour and
   24-hour browser locales. Verify visible field label, active zone, accessible radio group and options, prompt and error
   announcements, focus order, keyboard and pointer operation, RTL and runtime language switch without losing draft,
   choice or focus. Translate the legend, occurrence labels, zone and bound hints, and error messages in every supported
   locale. Record automated checks, independent language acceptance and assistive-technology checks separately under the
-  [accessibility and language contract](../../guides/accessibility-and-localization.md). These acceptance checks remain
-  planned.
+  [accessibility and language contract](../../guides/accessibility-and-localization.md).
+
+The date-time demo is available at `/clr-lift/components/date-time-picker`. It shows immediate updates with `ngModel`,
+blur timing with a typed Reactive Form, and submit timing observed through `toSignalForm`. The blur example exposes mode
+switching, exact instant bounds, clearing, readonly and disabled state. Its submit handler focuses the submit button
+before reading the form, so implicit submission leaves the picker and flushes the blur-buffered edit. The picker
+supplies localized active-zone and bound hints, the repeated-time legend and announcement, offset labels, and parse,
+gap, bound and configuration messages. Each message is covered by the library's eleven locale dictionaries.
+
+Conversion tests exercise Gregorian syntax, extended years, precision, gap/overlap detection and a non-hour transition.
+Angular integration tests cover exact values, validation, bounds, reset, disabled/readonly, buffered values and guarded
+submission. Playwright exercises the demo in Chromium, Firefox and WebKit, including keyboard choice and scoped light
+and dark accessibility scans. The package verifier compiles a strict installed consumer and compares production bundles
+with and without the date-time picker. With the Angular 21 production optimizer, adding the picker to a packed consumer
+adds about 181 KiB minified (53 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
+JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
+Independent language acceptance remains pending. The existing maintainer waiver applies to manual assistive-technology
+assessment.
 
 ## Background
 
@@ -444,9 +465,8 @@ Prerequisites: Angular 21 forms and date-only versus time-only versus zoned-inst
 | Enter one date or time      | Keep serialized values stable and explain invalid drafts   | This spec, proposed picker examples            |
 | Choose a range or date-time | Resolve ordering, constraints and DST ambiguity explicitly | This spec, proposed range/calendar cases T1–T7 |
 
-Validation and delivery: All tutorials are planned. The date-time implementation adds compiled form examples, DST
-regressions and real browser acceptance. The public API and behavior sections below own exact options and limitations;
-examples introduce them after the first task.
+The date-time demo includes compiled form examples, DST regressions and browser verification. The public API and
+behavior sections below own exact options and limitations. The remaining tutorials are planned.
 
 ## Public API and examples
 
@@ -454,10 +474,10 @@ examples introduce them after the first task.
 new clr-lift component or export (spec revision `3429a3c2`). The time-only control is `TimePickerComponent` /
 `cll-time-picker`, a Clarity-styled wrapper around a native `<input type="time">`, with its API approved at spec
 revision `7f179b80`. The date-time control is `DateTimePickerComponent` / `cll-datetime-picker`, a Clarity-styled
-wrapper around a native `<input type="datetime-local">`, with its API approved at spec revision `462af143`. Both
-selectors are not implemented and stay unavailable until delivered. The `expiry` control in the first snippet below is
-the date-only API. The date-range, date-time-range and calendar selectors and types described below remain proposed and
-unavailable; date-only, time-only and date-time are the contracts approved so far.
+wrapper around a native `<input type="datetime-local">`, with its API approved at spec revision `462af143`. The
+time-only selector remains unimplemented. The `expiry` control in the first snippet below is the date-only API. The
+date-range, date-time-range and calendar selectors and types described below remain proposed and unavailable; date-only,
+time-only and date-time are the contracts approved so far.
 
 ```typescript
 // Approved: a native date input, with no clr-lift import or export.
@@ -509,10 +529,9 @@ holds the last committed time and keeps the control invalid until blur or submit
 Domain disabled-time predicates are deferred and are not part of this approval.
 
 ```typescript
-// API reviewed at spec revision `462af143`; cll-datetime-picker is not implemented and will not compile today.
 import {Component} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {DateTimePickerComponent} from 'clr-lift'; // API reviewed; unavailable until implemented and verified
+import {DateTimePickerComponent} from 'clr-lift';
 
 @Component({
   imports: [ReactiveFormsModule, DateTimePickerComponent],
@@ -552,9 +571,7 @@ invisible data; `secondStep` applies only when seconds are shown. Domain disable
 approved controls. The date-time control exposes the two interpretation modes described in the third slice.
 
 **Proposed and unavailable (not exported; will not compile).** The date-range contract below documents a planned
-selector only; that clr-lift component is not implemented or exported, so this example cannot compile today. The
-time-only and date-time selectors are approved at spec revisions `7f179b80` and `462af143` respectively but are still
-unavailable until implemented; see the approved examples above.
+selector only. See the approved date-only, time-only and date-time examples above.
 
 ```typescript
 // Proposed and unavailable: this clr-lift component is not exported and will not compile.
@@ -629,14 +646,14 @@ data. The implementation PR records bundle cost and verifies the production buil
 
 ## Review decisions and delivery
 
-T1/T2/T4 cover G1. T3/T5/T7 cover G2. T6 covers G3. Use the merged third slice as the contract for the next date-time
-implementation PR. Ship useful date/time controls independently. Calendar demand and event shape remain pending. Form
-owners must be able to see parse errors even when invalid drafts are withheld from committed values.
+T1/T2/T4 cover G1. T3/T5/T7 cover G2. T6 covers G3. The date-time implementation follows the merged third-slice
+contract. Calendar demand and event shape remain pending. Form owners must be able to see parse errors even when invalid
+drafts are withheld from committed values.
 
 ## Demo and validation plan
 
-The use cases and validation requirements above are planned acceptance, not executed coverage. Each first-delivery use
-case needs a working Clarity playground and focused state/browser tests before its status changes to Verified.
+See the date-time slice for its demo and verification mapping. Other first-delivery use cases need a working Clarity
+playground and focused state and browser tests before their status changes to Verified.
 
 ## Evidence
 
@@ -647,6 +664,5 @@ evidence from PR #277; the time-only API review was recorded on December 13, 202
 the archived Clarity Core and native time-input feasibility evidence above; and the date-time API review was recorded on
 December 13, 2026 against spec revision `462af143` using the DST feasibility evidence above plus the Angular Material
 v21 timepicker and Material Design 3 cross-check recorded under "Industry evidence and current gaps". No browser or
-human acceptance was run for these reviews. No proposed feature exports or feature implementation exist: the approved
-date-only contract requires no new export, and the approved time-only and date-time selectors stay unavailable until
-implemented and verified. All feature demos, tests and measurements described here remain planned.
+human acceptance was run for those API reviews. The approved date-only contract requires no new export. The time-only
+selector remains unavailable until implemented and verified.
