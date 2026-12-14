@@ -78,16 +78,24 @@ export function editablePrecision(
     if (
       minute <= latest &&
       Temporal.Instant.fromEpochMilliseconds(minute).toZonedDateTimeISO(zone).offsetNanoseconds ===
-        start.offsetNanoseconds
+        start.offsetNanoseconds &&
+      canResolveTick(minute, zone)
     )
       return 'minute';
 
     // At a transition the new offset starts immediately. Check the two offset segments separately.
     const next = start.getTimeZoneTransition('next');
     const segmentEnd = next ? Math.min(latest, next.epochMilliseconds - 1) : latest;
-    secondFits ||= Math.ceil(firstWall / 1_000) * 1_000 - offset <= segmentEnd;
+    const second = Math.ceil(firstWall / 1_000) * 1_000 - offset;
+    secondFits ||= second <= segmentEnd && canResolveTick(second, zone);
     if (!next) break;
     start = next;
   }
   return secondFits ? 'second' : undefined;
+}
+
+function canResolveTick(epoch: number, zone: string): boolean {
+  // Near the upper Instant limit, a positive offset can project a wall time the resolver cannot accept.
+  const wall = projectInstant(epoch, zone);
+  return wall !== undefined && (resolveWallTime(wall, zone)?.some((candidate) => candidate.epoch === epoch) ?? false);
 }

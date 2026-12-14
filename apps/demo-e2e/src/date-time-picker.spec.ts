@@ -38,7 +38,7 @@ function demo(page: Page, example: 'change' | 'blur' | 'submit') {
 async function configureWindow(
   page: Page,
   bounds: {min: string; max: string},
-  value?: {instant: string; timeZone: string},
+  value?: {instant: string; timeZone: string} | null,
 ) {
   // The development demo supplies the real blur-mode form. Inject precise test bounds without adding a demo preset.
   await page.evaluate(
@@ -48,7 +48,7 @@ async function configureWindow(
         ng: {
           getComponent(element: Element): {
             bounds: () => typeof bounds;
-            runAt: {setValue(value: {instant: string; timeZone: string}): void};
+            runAt: {setValue(value: {instant: string; timeZone: string} | null): void};
           };
           applyChanges(component: object): void;
         };
@@ -56,7 +56,7 @@ async function configureWindow(
       if (!element || !ng) throw new Error('Expected the date-time demo in the development build');
       const component = ng.getComponent(element);
       component.bounds = () => bounds;
-      if (value) component.runAt.setValue(value);
+      if (value !== undefined) component.runAt.setValue(value);
       ng.applyChanges(component);
     },
     {bounds, value},
@@ -512,6 +512,43 @@ test.describe('Shanghai browser', () => {
     await enter(fields, '2026-11-01', '13:31');
     await fields.save.click();
     await expect(fields.saved.locator('time')).toHaveAttribute('datetime', '2026-11-01T05:31:00.000Z');
+  });
+
+  test('guides recovery at the upper representable boundary @cross-browser-smoke', async ({page}) => {
+    await open(page);
+    const fields = demo(page, 'blur');
+    const latest = '+275760-09-13T00:00:00.000Z';
+    const bound = {min: latest, max: latest};
+    await configureWindow(page, bound, {instant: latest, timeZone: 'Asia/Shanghai'});
+    await expectError(fields, parseError);
+    await expect(fields.time).toHaveAccessibleDescription(/Adjust the limits to include an editable time/);
+    await fields.save.click();
+    await expect(fields.saved).toBeEmpty();
+
+    await configureWindow(page, bound, null);
+    await expectValid(fields);
+    await expect(fields.picker.getByText(adjustBounds, {exact: true})).toBeVisible();
+    await enter(fields, '275760-09-13', '08:00');
+    await fields.time.press('Enter');
+    await expectError(fields, parseError);
+    await expect(fields.saved).toBeEmpty();
+
+    await fields.section.getByRole('checkbox', {name: 'Show seconds'}).check();
+    await expect(fields.time).toHaveAttribute('step', '1');
+    await expect(fields.picker.getByText(adjustBounds, {exact: true})).toBeVisible();
+    await enter(fields, '275760-09-13', '08:00:00');
+    await fields.save.click();
+    await expectError(fields, parseError);
+    await expect(fields.saved).toBeEmpty();
+    await fields.time.fill('00:00');
+    await expectError(fields, adjustBounds);
+
+    const lastLocalMinute = '+275760-09-12T16:00:00.000Z';
+    await configureWindow(page, {min: lastLocalMinute, max: lastLocalMinute});
+    await expect(fields.picker.getByText(adjustBounds, {exact: true})).toHaveCount(0);
+    await expectValid(fields);
+    await fields.save.click();
+    await expect(fields.saved.locator('time')).toHaveAttribute('datetime', lastLocalMinute);
   });
 });
 

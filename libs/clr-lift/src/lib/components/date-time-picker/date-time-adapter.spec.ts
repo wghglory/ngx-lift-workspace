@@ -62,4 +62,17 @@ describe('date-time conversion', () => {
     expect(editablePrecision(undefined, Date.parse('0001-01-01T00:00:00.000Z'), 'UTC')).toBe('minute');
     expect(editablePrecision(Date.parse('+275760-09-13T00:00:00.000Z'), undefined, 'UTC')).toBe('minute');
   });
+
+  it('checks round-trip editability at the upper Instant limit in a positive-offset zone', () => {
+    const zone = 'Asia/Shanghai';
+    const latest = Date.parse('+275760-09-13T00:00:00.000Z');
+    expect(projectInstant(latest, zone)).toBe('275760-09-13T08:00:00.000');
+    expect(resolveWallTime('275760-09-13T08:00', zone)).toBeUndefined();
+    expect(editablePrecision(latest, latest, zone)).toBeUndefined();
+
+    const lastLocalMinute = Date.parse('+275760-09-12T16:00:00.000Z');
+    expect(editablePrecision(lastLocalMinute, lastLocalMinute, zone)).toBe('minute');
+    expect(editablePrecision(lastLocalMinute + 1_000, latest, zone)).toBeUndefined();
+    expect(editablePrecision(lastLocalMinute - 1_000, lastLocalMinute - 1, zone)).toBe('second');
+  });
 });

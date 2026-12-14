@@ -299,10 +299,11 @@ occurrence for an unchanged wall time changes its offset and preserves its exist
 updates the display of an accepted value without emitting a user edit.
 
 Assess editability across the entire inclusive interval in the active zone. Check wall-time ticks within each constant
-UTC offset segment so gaps and repeated times respect the true instant bounds. If no editable minute fits and a whole
-second fits, explain how to enable seconds. If no editable second fits, explain that the limits must be adjusted. The
-notice is associated with both editors. An out-of-range edit uses this explanation in its existing error feedback and
-preserves the Angular `min` or `max` error. A valid exact write remains valid and can be saved untouched.
+UTC offset segment so gaps and repeated times respect the true instant bounds. Count a tick only when it round-trips
+through the same wall-time resolver used for edits. If no editable minute fits and a whole second fits, explain how to
+enable seconds. If no editable second fits, explain that the limits must be adjusted. The notice is associated with both
+editors. An out-of-range edit uses this explanation in its existing error feedback and preserves the Angular `min` or
+`max` error. A valid exact write remains valid and can be saved untouched.
 
 Reject malformed and unrepresentable fields with `parse`, including impossible Gregorian dates, hour 24 and leap
 seconds. Validate numeric components and use `Temporal.PlainDateTime.from(fields, {overflow: "reject"})` to reject
@@ -373,6 +374,9 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
   `13:30:21` is selectable in seconds mode. Widen it to `05:31:00.000Z` and verify that the whole-minute endpoint is
   selectable and the guidance clears. At a spring gap, verify that the first post-transition instant is selectable at
   equality. In an overlap, check each occurrence independently against inclusive instant bounds.
+- **Expanded-year boundary.** With both bounds set to `+275760-09-13T00:00:00.000Z` in Shanghai, the projected local
+  time is outside the wall resolver's range. Both precision modes should suggest adjusting the limits while preserving
+  the parse error. A bound of `+275760-09-12T16:00:00.000Z` round-trips to local midnight and is selectable at equality.
 - **Forms and browser coverage.** Validate malformed dates, leap days, partial drafts, native clear, reset and repeated
   invalid-to-valid edits. Mark a malformed or partial draft invalid in the form immediately. On blur or attempted
   submit, reveal the parse message and its visual and accessible invalid state together. Recheck native validity on blur
@@ -404,7 +408,7 @@ Angular integration tests cover exact values, validation, bounds, reset, disable
 submission. Playwright exercises the demo in Chromium, Firefox and WebKit, including keyboard choice and scoped light
 and dark accessibility scans. The package verifier compiles a strict installed consumer and compares production bundles
 with and without the date-time picker. With the Angular 21 production optimizer, adding the picker to a packed consumer
-adds about 189 KiB minified (55 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
+adds about 196 KiB minified (56 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
 JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
 Independent language acceptance remains pending. The existing maintainer waiver applies to manual assistive-technology
 assessment.
