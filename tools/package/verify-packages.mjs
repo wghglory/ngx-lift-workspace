@@ -471,39 +471,56 @@ class Negative {items=[{id:'org-1',name:'North'}]; key=(item:{id:string})=>item.
     );
   }
 
+  // Use the pinned Angular builder's production transformation. Linking alone
+  // leaves unused partial-compiled components in the bundle.
+  const {JavaScriptTransformer} = await import('@angular/build/private');
+  const optimizer = new JavaScriptTransformer({sourcemap: false, advancedOptimizations: true}, 1);
+  const productionOptimizer = {
+    name: 'angular-production-optimizer',
+    setup(build) {
+      build.onLoad({filter: /[\\/]clr-lift[\\/]fesm2022[\\/]clr-lift\.mjs$/}, async ({path}) => ({
+        contents: await optimizer.transformFile(path, false, false),
+        loader: 'js',
+      }));
+    },
+  };
   const dateTimeBundles = [];
-  for (const withPicker of [false, true]) {
-    const picker = withPicker ? ', DateTimePickerComponent' : '';
-    const bundle = await build({
-      stdin: {
-        contents: `import {SpinnerComponent${picker}} from 'clr-lift'; console.log(SpinnerComponent${picker});`,
-        resolveDir: freshConsumer,
-      },
-      absWorkingDir: freshConsumer,
-      bundle: true,
-      write: false,
-      format: 'esm',
-      platform: 'browser',
-      minify: true,
-      metafile: true,
-      conditions: ['production'],
-      external: ['@angular/*', '@clr/*', 'ngx-lift', 'rxjs', 'rxjs/*'],
-      define: {ngDevMode: 'false', ngJitMode: 'false'},
-      plugins: [linker],
-    });
-    const inputs = Object.values(bundle.metafile.outputs).flatMap((output) =>
-      Object.keys(output.inputs).filter((path) => output.inputs[path].bytesInOutput > 0),
-    );
-    for (const dependency of ['@js-temporal/polyfill/', '/jsbi/']) {
-      assert.equal(
-        inputs.some((path) => path.includes(dependency)),
-        withPicker,
-        `Production bundle: ${dependency}`,
+  try {
+    for (const withPicker of [false, true]) {
+      const picker = withPicker ? ', DateTimePickerComponent' : '';
+      const bundle = await build({
+        stdin: {
+          contents: `import {SpinnerComponent${picker}} from 'clr-lift'; console.log(SpinnerComponent${picker});`,
+          resolveDir: freshConsumer,
+        },
+        absWorkingDir: freshConsumer,
+        bundle: true,
+        write: false,
+        format: 'esm',
+        platform: 'browser',
+        minify: true,
+        metafile: true,
+        conditions: ['production'],
+        external: ['@angular/*', '@clr/*', 'ngx-lift', 'rxjs', 'rxjs/*'],
+        define: {ngDevMode: 'false', ngJitMode: 'false'},
+        plugins: [productionOptimizer],
+      });
+      const inputs = Object.values(bundle.metafile.outputs).flatMap((output) =>
+        Object.keys(output.inputs).filter((path) => output.inputs[path].bytesInOutput > 0),
       );
+      for (const dependency of ['@js-temporal/polyfill/', '/jsbi/']) {
+        assert.equal(
+          inputs.some((path) => path.includes(dependency)),
+          withPicker,
+          `Production bundle: ${dependency}`,
+        );
+      }
+      const output = bundle.outputFiles[0];
+      assert.equal(output.text.includes('cll-datetime-picker'), withPicker, 'Production bundle: date-time picker');
+      dateTimeBundles.push({raw: output.contents.length, gzip: gzipSync(output.contents).length});
     }
-    const output = bundle.outputFiles[0];
-    assert.equal(output.text.includes('cll-datetime-picker'), withPicker, 'Production bundle: date-time picker');
-    dateTimeBundles.push({raw: output.contents.length, gzip: gzipSync(output.contents).length});
+  } finally {
+    await optimizer.close();
   }
   const [baseline, withPicker] = dateTimeBundles;
   console.log(

@@ -54,8 +54,7 @@ export class RunTimeExample {
 }
 `);
 
-  protected readonly blurCode = highlight(`
-import {Component} from '@angular/core';
+  protected readonly blurCode = highlight(`import {Component} from '@angular/core';
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {DateTimePickerComponent} from 'clr-lift';
 
@@ -63,8 +62,12 @@ import {DateTimePickerComponent} from 'clr-lift';
   imports: [DateTimePickerComponent, ReactiveFormsModule],
   template: \`
     <form [formGroup]="form" (ngSubmit)="save()">
-      <cll-datetime-picker label="Run once" formControlName="runAt"
-        min="2026-11-01T05:30:00.000Z" max="2026-11-01T06:30:00.000Z" />
+      <cll-datetime-picker
+        label="Run once"
+        formControlName="runAt"
+        min="2026-11-01T05:30:00.000Z"
+        max="2026-11-01T06:30:00.000Z"
+      />
       <button type="submit">Submit</button>
     </form>
   \`,
@@ -78,8 +81,7 @@ export class RunTimeExample {
   save() {
     if (this.form.valid) this.saved = this.form.getRawValue();
   }
-}
-`);
+}`);
 
   protected readonly submitCode = highlight(`
 import {Component} from '@angular/core';

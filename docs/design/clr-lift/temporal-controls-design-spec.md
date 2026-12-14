@@ -358,8 +358,11 @@ Conversion tests exercise Gregorian syntax, extended years, precision, gap/overl
 Angular integration tests cover exact values, validation, bounds, reset, disabled/readonly, buffered values and guarded
 submission. Playwright exercises the demo in Chromium, Firefox and WebKit, including keyboard choice and scoped light
 and dark accessibility scans. The package verifier compiles a strict installed consumer and compares production bundles
-with and without the date-time picker. Independent language acceptance remains pending. The existing maintainer waiver
-applies to manual assistive-technology assessment.
+with and without the date-time picker. With the Angular 21 production optimizer, adding the picker to a packed consumer
+adds 185,286 minified bytes (54,046 gzip bytes). The unrelated-control bundle contains neither the picker nor Temporal
+or JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
+Independent language acceptance remains pending. The existing maintainer waiver applies to manual assistive-technology
+assessment.
 
 ## Background
 
