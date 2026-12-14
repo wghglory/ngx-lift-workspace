@@ -10,6 +10,7 @@ import {DateTimePickerComponent} from 'clr-lift';
       timeZone="UTC"
       min="2026-12-15T09:00:00.000Z"
       max="2026-12-15T18:00:00.000Z"
+      showSeconds
       [readonly]="locked"
       [formControl]="runAt"
     />

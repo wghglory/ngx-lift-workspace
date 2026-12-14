@@ -31,8 +31,9 @@ const later = {instant: '2026-11-01T06:30:00.000Z', timeZone: 'America/New_York'
         [max]="max()"
         [timeZone]="zone()"
         [readonly]="readonly()"
+        [showSeconds]="showSeconds()"
       />
-      <button>Save</button>
+      <button type="submit">Save</button>
     </form>
   `,
 })
@@ -42,6 +43,7 @@ class ReactiveHost {
   readonly min = signal<string | undefined>(undefined);
   readonly max = signal<string | undefined>(undefined);
   readonly readonly = signal(false);
+  readonly showSeconds = signal(false);
   readonly control = new FormControl<typeof saved | null>(saved, {updateOn: ReactiveHost.updateOn});
   readonly form = new FormGroup({runAt: this.control});
   readonly sf = toSignalForm(this.form);
@@ -64,12 +66,15 @@ describe('DateTimePickerComponent', () => {
   let fixture: ComponentFixture<ReactiveHost>;
   let host: ReactiveHost;
   let editor: HTMLInputElement;
+  let dateEditor: HTMLInputElement;
+  let browserZone: string;
 
   beforeEach(() => {
     // Default Intl formatting resolves the simulated browser zone. Explicit zones still use real Intl.
     const format = Intl.DateTimeFormat;
+    browserZone = 'America/New_York';
     vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locale, options) {
-      return format(locale, {timeZone: 'America/New_York', ...options});
+      return format(locale, {timeZone: browserZone, ...options});
     });
   });
 
@@ -82,14 +87,95 @@ describe('DateTimePickerComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    editor = fixture.nativeElement.querySelector('input[type="datetime-local"]');
+    editor = fixture.nativeElement.querySelector('input[type="time"]');
+    dateEditor = fixture.nativeElement.querySelector('input[type="date"]');
   }
 
   function edit(value: string) {
-    editor.value = value;
+    const [date = '', time = ''] = value.split('T');
+    dateEditor.value = date;
+    editor.value = time;
     editor.dispatchEvent(new Event('input', {bubbles: true}));
     fixture.detectChanges();
   }
+
+  function wall(): string {
+    return [dateEditor.value, editor.value].filter(Boolean).join('T');
+  }
+
+  it('explains a subsecond Shanghai window while retaining exact untouched saves and directional errors', async () => {
+    browserZone = 'Asia/Shanghai';
+    await mount('submit');
+    const exact = {...saved, instant: '2026-11-01T05:30:20.456Z'};
+    const min = '2026-11-01T05:30:20.100Z';
+    const max = '2026-11-01T05:30:20.900Z';
+    const guidance = 'No time can be entered within these limits even with seconds enabled.';
+    host.min.set(min);
+    host.max.set(max);
+    host.control.setValue(exact);
+    fixture.detectChanges();
+
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    expect(wall()).toBe('2026-11-01T13:30');
+    expect(host.control.status).toBe('VALID');
+    expect(editor.getAttribute('aria-invalid')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(guidance);
+    submit();
+    expect(host.saves).toEqual([exact]);
+    expect(changes).not.toHaveBeenCalled();
+
+    edit('2026-11-01T13:29');
+    edit('2026-11-01T13:30');
+    expect(host.control.errors).toEqual({min: {min, actual: '2026-11-01T05:30:00.000Z'}});
+    expect(editor.getAttribute('aria-invalid')).toBe('true');
+    edit('2026-11-01T13:31');
+    expect(host.control.errors).toEqual({max: {max, actual: '2026-11-01T05:31:00.000Z'}});
+    submit();
+    expect(host.saves).toEqual([exact]);
+
+    host.showSeconds.set(true);
+    fixture.detectChanges();
+    edit('2026-11-01T13:30:20');
+    expect(host.control.errors).toEqual({min: {min, actual: '2026-11-01T05:30:20.000Z'}});
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(guidance);
+    submit();
+    expect(host.saves).toEqual([exact]);
+  });
+
+  it('explains when enabling seconds helps and updates the guidance with live bounds', async () => {
+    browserZone = 'Asia/Shanghai';
+    await mount();
+    const exact = {...saved, instant: '2026-11-01T05:30:20.456Z'};
+    host.min.set('2026-11-01T05:30:20.100Z');
+    host.max.set('2026-11-01T05:30:21.000Z');
+    host.control.setValue(exact);
+    fixture.detectChanges();
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    const notice = fixture.nativeElement.querySelector('[id$="-precision"]') as HTMLElement;
+    expect(notice.textContent).toContain('Enable seconds for this field');
+    expect(editor.getAttribute('aria-describedby')?.split(' ')).toContain(notice.id);
+
+    host.showSeconds.set(true);
+    fixture.detectChanges();
+    expect(notice.textContent.trim()).toBe('');
+    expect(host.control.value).toBe(exact);
+    expect(changes).not.toHaveBeenCalled();
+    edit('2026-11-01T13:30:21');
+    expect(host.control.valid).toBe(true);
+    expect(host.control.value?.instant).toBe('2026-11-01T05:30:21.000Z');
+
+    host.showSeconds.set(false);
+    fixture.detectChanges();
+    expect(notice.textContent).toContain('Enable seconds for this field');
+    host.max.set('2026-11-01T05:31:00.000Z');
+    fixture.detectChanges();
+    expect(notice.textContent.trim()).toBe('');
+    edit('2026-10-31T13:31');
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('earliest allowed time');
+    expect(notice.textContent.trim()).toBe('');
+  });
 
   function submit() {
     (editor.form as HTMLFormElement).dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
@@ -107,24 +193,50 @@ describe('DateTimePickerComponent', () => {
 
   it('projects a precise owner value, reprojects on zone changes without emitting and commits in the active zone', async () => {
     await mount();
-    expect(editor.value).toBe('2026-12-15T14:30:42.123');
+    expect(wall()).toBe('2026-12-15T14:30');
+    submit();
+    expect(host.saves).toEqual([saved]);
     const changes = vi.fn();
     host.control.valueChanges.subscribe(changes);
     host.zone.set('UTC');
     fixture.detectChanges();
-    expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(wall()).toBe('2026-12-15T19:30');
     expect(changes).not.toHaveBeenCalled();
     expect(host.control.value).toBe(saved);
-    edit('2026-12-15T14:30:42.123');
-    expect(changes).toHaveBeenCalledExactlyOnceWith({instant: '2026-12-15T14:30:42.123Z', timeZone: 'UTC'});
+    edit('2026-12-16T19:30');
+    expect(changes).toHaveBeenCalledExactlyOnceWith({instant: '2026-12-16T19:30:00.000Z', timeZone: 'UTC'});
     edit('');
     expect(host.control.value).toBeNull();
+  });
+
+  it('shows seconds on request, keeps exact written overlap precision and clears hidden fractions on edits', async () => {
+    await mount();
+    const precise = {...earlier, instant: '2026-11-01T05:30:42.123Z'};
+    host.control.setValue(precise);
+    fixture.detectChanges();
+    expect(wall()).toBe('2026-11-01T01:30');
+    expect(radios()[0].checked).toBe(true);
+    const changes = vi.fn();
+    host.control.valueChanges.subscribe(changes);
+    host.showSeconds.set(true);
+    fixture.detectChanges();
+    expect(wall()).toBe('2026-11-01T01:30:42');
+    expect(changes).not.toHaveBeenCalled();
+    expect(host.control.value).toBe(precise);
+
+    radios()[1].click();
+    fixture.detectChanges();
+    expect(host.control.value).toEqual({...later, instant: '2026-11-01T06:30:42.123Z'});
+    edit('2026-11-02T01:30:42');
+    expect(host.control.value).toEqual({...later, instant: '2026-11-02T06:30:42.000Z'});
+    edit('2026-11-02T01:30:18');
+    expect(host.control.value).toEqual({...later, instant: '2026-11-02T06:30:18.000Z'});
   });
 
   it('blocks stale submission in a gap and recovers after correction', async () => {
     await mount();
     edit('2026-03-08T02:30');
-    expect(editor.value).toBe('2026-03-08T02:30');
+    expect(wall()).toBe('2026-03-08T02:30');
     expect(host.control.errors).toEqual({dst: {kind: 'gap'}});
     expect(radios()).toHaveLength(0);
     submit();
@@ -153,7 +265,7 @@ describe('DateTimePickerComponent', () => {
     expect(host.form.valid).toBe(true);
     expect(host.sf.valid()).toBe(true);
     expect(host.sf.fields.runAt.errors()).toBeNull();
-    expect(editor.value).toBe('2026-12-15T19:30:42.123');
+    expect(wall()).toBe('2026-12-15T19:30');
     expect(changes).not.toHaveBeenCalled();
     expect(formChanges).not.toHaveBeenCalled();
   });
@@ -166,7 +278,7 @@ describe('DateTimePickerComponent', () => {
     host.control.setValue(value);
     fixture.detectChanges();
     expect(host.sf.valid()).toBe(true);
-    expect(editor.value).toMatch(/^0001-01-01T00:00/);
+    expect(wall()).toBe('0001-01-01T00:00');
     const changes = vi.fn();
     const formChanges = vi.fn();
     host.control.valueChanges.subscribe(changes);
@@ -174,7 +286,7 @@ describe('DateTimePickerComponent', () => {
 
     host.zone.set('local');
     fixture.detectChanges();
-    expect(editor.value).toBe('');
+    expect(wall()).toBe('');
     expect(editor.getAttribute('aria-invalid')).toBe('true');
     expect(host.control.errors).toEqual({parse: true});
     expect(host.form.invalid).toBe(true);
@@ -349,7 +461,7 @@ describe('DateTimePickerComponent', () => {
     edit('2026-11-01T01:45');
     host.form.reset();
     fixture.detectChanges();
-    expect(editor.value).toBe('');
+    expect(wall()).toBe('');
     expect(radios()).toHaveLength(0);
     expect(host.control.valid).toBe(true);
   });
@@ -364,9 +476,9 @@ describe('DateTimePickerComponent', () => {
     expect(host.control.untouched).toBe(true);
     host.zone.set('UTC');
     fixture.detectChanges();
-    expect(editor.value).toBe('2026-11-01T06:30');
+    expect(wall()).toBe('2026-11-01T06:30');
     expect(host.control.value).toBe(saved);
-    focusOut(editor.form?.querySelector('button'));
+    focusOut(editor.form?.querySelector('button[type="submit"]'));
     expect(host.control.touched).toBe(true);
     expect(host.control.value).toEqual(later);
   });
@@ -408,14 +520,15 @@ describe('DateTimePickerComponent', () => {
     expect(document.activeElement).toBe(selected);
   });
 
-  it('works with ngModel and retains exact precision', async () => {
+  it('works with ngModel, keeps an exact write and normalizes a minute edit', async () => {
     const modelFixture = TestBed.createComponent(ModelHost);
     modelFixture.detectChanges();
     await modelFixture.whenStable();
-    const field = modelFixture.nativeElement.querySelector('input') as HTMLInputElement;
-    expect(field.value).toBe('2026-12-15T19:30:42.123');
-    field.value = '2026-12-15T14:30:42.123';
+    const field = modelFixture.nativeElement.querySelector('input[type="time"]') as HTMLInputElement;
+    expect(field.value).toBe('19:30');
+    expect(modelFixture.componentInstance.value).toBe(saved);
+    field.value = '14:30';
     field.dispatchEvent(new Event('input', {bubbles: true}));
-    expect(modelFixture.componentInstance.value).toEqual({instant: '2026-12-15T14:30:42.123Z', timeZone: 'UTC'});
+    expect(modelFixture.componentInstance.value).toEqual({instant: '2026-12-15T14:30:00.000Z', timeZone: 'UTC'});
   });
 });

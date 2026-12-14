@@ -242,11 +242,10 @@ is changed by this review.
 **API review (2026-12-13, spec revision `462af143`). Approve the date-time `DateTimePickerComponent` /
 `cll-datetime-picker` contract; date-range, date-time-range and calendar controls remain Draft.** The reviewed field
 captures one wall date and time and commits a single UTC instant, leaving the choice of local or UTC interpretation to
-the application. The browser supplies editing through a native `<input type="datetime-local">` in a Clarity-styled
-wrapper. The owning Angular form carries validation and commit timing. The date-time slice ships these reviewed
-decisions through the root `clr-lift` export. The implementation decisions below complete the contract for
-[PR #280](https://github.com/wghglory/ngx-lift-workspace/pull/280). The dated API approval above records the scope of
-revision `462af143`.
+the application. [PR #281](https://github.com/wghglory/ngx-lift-workspace/pull/281) shipped a native combined editor.
+This corrective revision replaces it with a labeled native date field and a labeled native time field in one Clarity
+form group. The owning Angular form continues to carry validation and commit timing through the root `clr-lift` export.
+The dated API approval above records the scope of revision `462af143`.
 
 - **Value and zone.** Bind `{instant: string; timeZone: string} | null`. Serialize `instant` in UTC using
   `Date.prototype.toISOString()`, including milliseconds and `Z`. The `timeZone?: "local" | "UTC"` input defaults to
@@ -258,26 +257,57 @@ revision `462af143`.
   through `valueChanges`. Publish completion of pending control and ancestor validators through the same status channel.
   Angular owns validator execution and cancellation. Resolve the browser zone after hydration. Local mode renders an
   empty, non-editable editor until that zone is available.
-- **Inputs.** Supply a visible `label` and optional `timeZone`, `min`, `max`, and `readonly`. Use Angular Forms to
-  disable the control. `readonly` leaves the selected occurrence visible and prevents editing.
+- **Inputs.** Supply a visible `label` and optional `timeZone`, `min`, `max`, `readonly`, and `showSeconds`. Use Angular
+  Forms to disable the control. `readonly` leaves the selected occurrence visible and prevents editing.
 - **Bounds and errors.** Accept canonical UTC ISO strings for inclusive `min` and `max`. Show configured bounds in the
   active zone, with the UTC offset so overlap bounds remain distinguishable. Compare epoch milliseconds in the Angular
   validator. Native wall-time bounds cannot tell the two occurrences apart, so keep these bounds out of the native
   `min`/`max` attributes. A resolved candidate outside a bound stays visible and exposes `min` or `max`. A malformed or
   partial draft exposes `parse`. A gap or unresolved overlap exposes `{dst: {kind: "gap" | "overlap"}}` before a bounds
   comparison. A noncanonical bound or reversed bounds reports `{dateTimeConfig: true}`.
-- **Scope.** Implement this slice in the next PR after PR #280 merges. Date-range, date-time-range, calendar and domain
-  disabled-date/time predicates stay outside this slice.
+- **Scope.** The corrective PR updates the existing selector, demos and coverage. Date-range, date-time-range, calendar
+  and domain disabled-date/time predicates remain outside the slice.
 
-### Parsing and time-zone conversion
+### Composed editing and precision
 
-Use the native editor for localized input and read its normalized `value`. Parse the ISO Gregorian wall fields
-`YYYY-MM-DDTHH:mm` with optional `:ss` and up to three fractional digits when seconds are present. HTML positive years
-may contain more than four digits. Missing seconds and milliseconds are zero. Set native `step="any"` so the editor can
-retain a written instant with finer precision than a minute. Reject malformed and unrepresentable fields with `parse`,
-including impossible Gregorian dates, hour 24 and leap seconds. Treat an empty value with native `badInput` as an
-incomplete edit, and deliberate clear as null. Validate numeric components and use
-`Temporal.PlainDateTime.from(fields, {overflow: "reject"})` to reject Gregorian rollover.
+Use a fieldset and legend for the public label, visible localized Date and Time labels, and Clarity form styles and
+icons. The pinned
+[CdsTime element](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.element.ts)
+supplies the pattern of a labeled native time input, clock suffix and status message. Its
+[stories](https://github.com/vmware-clarity/core/blob/24e56ba2a337f8735873c379496eae2692679ed5/projects/core/src/time/time.stories.ts)
+demonstrate grouped controls, compact layout and themed error/disabled states. Adopt that composition with the supported
+Clarity Angular and UI packages. Keep the platform date and time affordances where the browser provides them, including
+native segment editing and pickers. Use a decorative clock as a visual time cue. Preserve browser hit areas and keyboard
+navigation. Do not copy the archived implementation’s browser-specific indicator overlay or add its package to the
+runtime. Fields wrap at narrow widths and follow the surrounding direction and color scheme.
+
+Read the normalized Gregorian date and time strings from the two inputs and resolve their combination in the active
+zone. The calendar day is interpreted directly in that zone, without an intermediate UTC date conversion. The browser
+controls locale-specific segment presentation. Missing fields and native `badInput` are an invalid draft; clearing both
+fields or using the composite Clear action commits null. Read both fields on input, change, blur and submission and keep
+an incomplete draft distinct from a deliberate clear. Show parse feedback after blur or attempted submission, and apply
+the Clarity error treatment and `aria-invalid` only while the actionable message is visible. Link feedback to both
+fields and to occurrence choices when relevant. Use a live status region for errors and announce changes to the interval
+guidance.
+
+Use `step="60"` and minute display by default. The optional boolean `showSeconds` uses the time-picker convention and
+changes the step to one second. Fractional seconds and UTC suffixes never appear in the editors. Project written values
+at display precision while retaining the exact instant and true overlap occurrence. Untouched form submission, writes,
+and reprojection preserve the original seconds, milliseconds and stored zone. A real date or time change resolves the
+new visible wall fields with seconds zero at minute precision and milliseconds zero at either precision. Choosing an
+occurrence for an unchanged wall time changes its offset and preserves its existing wall precision. Changing precision
+updates the display of an accepted value without emitting a user edit.
+
+Assess editability across the entire inclusive interval in the active zone. Check wall-time ticks within each constant
+UTC offset segment so gaps and repeated times respect the true instant bounds. Count a tick only when it round-trips
+through the same wall-time resolver used for edits. If no editable minute fits and a whole second fits, explain how to
+enable seconds. If no editable second fits, explain that the limits must be adjusted. The notice is associated with both
+editors. An out-of-range edit uses this explanation in its existing error feedback and preserves the Angular `min` or
+`max` error. A valid exact write remains valid and can be saved untouched.
+
+Reject malformed and unrepresentable fields with `parse`, including impossible Gregorian dates, hour 24 and leap
+seconds. Validate numeric components and use `Temporal.PlainDateTime.from(fields, {overflow: "reject"})` to reject
+Gregorian rollover.
 
 Use the named `Temporal` import from
 [`@js-temporal/polyfill` 0.5.1](https://www.npmjs.com/package/@js-temporal/polyfill/v/0.5.1) in a private date-time
@@ -297,8 +327,8 @@ Deduplicate by epoch milliseconds and sort chronologically. Zero matches means a
 the case for a valid UTC wall time), and two means an overlap. Use each result’s actual UTC offset. This also handles
 transitions with shifts other than one hour. For a written value, validate the canonical instant and project it into the
 active zone using the same adapter. Report `parse` if the projected wall time cannot be represented by the native
-editor, including years before 1 CE. Preserve seconds and milliseconds on the native value and use the actual projected
-offset to show which occurrence the model represents.
+editor, including years before 1 CE. Preserve seconds and milliseconds in the internal candidate and use the actual
+projected offset to show which occurrence the model represents.
 
 ### Repeated local times
 
@@ -322,8 +352,9 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
 
 - **Mode and precision.** In `America/New_York`, `2026-12-15T14:30` produces `2026-12-15T19:30:00.000Z` with zone
   `America/New_York` in local mode and `2026-12-15T14:30:00.000Z` with zone `UTC` in UTC mode. Write a value with
-  nonzero seconds and milliseconds and verify exact display-to-value conversion. Verify model writes and mode switches
-  produce no change event and preserve the stored instant.
+  nonzero seconds and milliseconds. Check minute and second displays, unmodified submission, exact reprojection and
+  precision normalization on a genuine date or time edit. Verify model writes and mode switches produce no change event
+  and preserve the stored instant.
 - **Gap and recovery.** In New York, `2026-03-08T02:30` stays visible with `dst.kind = "gap"`, shows no radio group and
   blocks Enter from saving a previous instant. Correct it to `03:30` and verify `2026-03-08T07:30:00.000Z`.
 - **Overlap and reset.** In New York, enter `2026-11-01T01:30`. Both choices start unchecked and the form has
@@ -336,15 +367,25 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
   Earlier produces `min` and Later is valid at equality. Move both bounds to `2026-11-01T05:30:00.000Z`. Earlier is
   valid at equality and Later produces `max`. Changing bounds revalidates without selecting a candidate, clamping, or
   rewriting the owner value.
+- **Bounds between editable ticks.** In Shanghai, write `2026-11-01T05:30:20.456Z` when the inclusive bounds are
+  `05:30:20.100Z` and `05:30:20.900Z` on the same day. An untouched save retains that instant. An edit to `13:30`
+  reports `min`, and `13:31` reports `max`. Both explain that the limits must be adjusted even with seconds enabled.
+  Widen the upper bound to `05:30:21.000Z` and verify that the minute editor now suggests enabling seconds and that
+  `13:30:21` is selectable in seconds mode. Widen it to `05:31:00.000Z` and verify that the whole-minute endpoint is
+  selectable and the guidance clears. At a spring gap, verify that the first post-transition instant is selectable at
+  equality. In an overlap, check each occurrence independently against inclusive instant bounds.
+- **Expanded-year boundary.** With both bounds set to `+275760-09-13T00:00:00.000Z` in Shanghai, the projected local
+  time is outside the wall resolver's range. Both precision modes should suggest adjusting the limits while preserving
+  the parse error. A bound of `+275760-09-12T16:00:00.000Z` round-trips to local midnight and is selectable at equality.
 - **Forms and browser coverage.** Validate malformed dates, leap days, partial drafts, native clear, reset and repeated
-  invalid-to-valid edits. Mark a malformed or partial draft invalid immediately and show its parse message on blur or
-  attempted submit. Recheck native validity on blur and submit even when a partial edit produced no input event. Invalid
-  drafts block submission of an older value. When a host enables native constraint validation, the editor also reveals
-  the localized parse message on `invalid`, before any submit event. In blur mode, focus movement into the radio group
-  leaves the owner value buffered until focus leaves the composite. In submit mode, the parent sees the selected
-  candidate through `ngSubmit` with Angular’s normal synchronization. Also verify immediate updates in change mode.
-  Exercise `ngModel`, typed Reactive Forms and `toSignalForm` under the
-  [forms contract](forms-compatibility-design-spec.md).
+  invalid-to-valid edits. Mark a malformed or partial draft invalid in the form immediately. On blur or attempted
+  submit, reveal the parse message and its visual and accessible invalid state together. Recheck native validity on blur
+  and submit even when a partial edit produced no input event. Invalid drafts block submission of an older value. When a
+  host enables native constraint validation, the editor also reveals the localized parse message on `invalid`, before
+  any submit event. In blur mode, focus movement into the radio group leaves the owner value buffered until focus leaves
+  the composite. In submit mode, the parent sees the selected candidate through `ngSubmit` with Angular’s normal
+  synchronization. Also verify immediate updates in change mode. Exercise `ngModel`, typed Reactive Forms and
+  `toSignalForm` under the [forms contract](forms-compatibility-design-spec.md).
 - **Accessibility and localization.** Run in Chromium, Firefox and WebKit with a non-UTC zone and both 12-hour and
   24-hour browser locales. Verify visible field label, active zone, accessible radio group and options, prompt and error
   announcements, focus order, keyboard and pointer operation, RTL and runtime language switch without losing draft,
@@ -354,17 +395,20 @@ removes their radios. Readonly preserves inspection of the displayed occurrence.
 
 The date-time demo is available at `/clr-lift/components/date-time-picker`. It shows immediate updates with `ngModel`,
 blur timing with a typed Reactive Form, and submit timing observed through `toSignalForm`. The blur example exposes mode
-switching, exact instant bounds, clearing, readonly and disabled state. Its submit handler focuses the submit button
-before reading the form, so implicit submission leaves the picker and flushes the blur-buffered edit. The picker
-supplies localized active-zone and bound hints, the repeated-time legend and announcement, offset labels, and parse,
-gap, bound and configuration messages. Each message is covered by the library's eleven locale dictionaries.
+switching, a usable inclusive scheduling window with live bounds, clearing, readonly and disabled state. Normal output
+shows localized dates, hours and minutes with a zone name. The immediate-update example adds seconds to its summary
+while Show seconds is enabled. Serialization belongs in code examples. The blur example’s save handler focuses the Save
+button before reading the form, so implicit submission leaves the picker and flushes the blur-buffered edit. The picker
+reserves space for pending parse feedback so revealing it on blur keeps the pointer target in place. The picker supplies
+localized active-zone and bound hints, the repeated-time legend and announcement, offset labels, and parse, gap, bound
+and configuration messages. Each message is covered by the library's eleven locale dictionaries.
 
 Conversion tests exercise Gregorian syntax, extended years, precision, gap/overlap detection and a non-hour transition.
 Angular integration tests cover exact values, validation, bounds, reset, disabled/readonly, buffered values and guarded
 submission. Playwright exercises the demo in Chromium, Firefox and WebKit, including keyboard choice and scoped light
 and dark accessibility scans. The package verifier compiles a strict installed consumer and compares production bundles
 with and without the date-time picker. With the Angular 21 production optimizer, adding the picker to a packed consumer
-adds about 181 KiB minified (53 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
+adds about 196 KiB minified (56 KiB gzip). The unrelated-control bundle contains neither the picker nor Temporal or
 JSBI. The dependency tarballs total 850,092 bytes and occupy about 3.5 MiB extracted, including source and maps.
 Independent language acceptance remains pending. The existing maintainer waiver applies to manual assistive-technology
 assessment.
@@ -427,22 +471,21 @@ November 1 at 01:30 mapped to both 05:30Z and 06:30Z. A local date-time field mu
 an instant. These probes informed the date-time design. They exercised feasibility for a composed editor. The native
 date-time editor and radio group have their own planned acceptance in the third slice.
 
-| Reference                                                                                            | Behavior to learn from                                                                                                                                                                                                                                    | Proposed decision                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [NG-ZORRO DatePicker](https://ng.ant.design/components/date-picker/en)                               | Range input, time selection, disabled dates/times and presets                                                                                                                                                                                             | Build on explicit value types; retain Clarity styles                                                                                                                |
-| [NG-ZORRO TimePicker](https://ng.ant.design/components/time-picker/en)                               | Time-only selection and configurable steps                                                                                                                                                                                                                | Provide a standalone time control before composing date-time                                                                                                        |
-| [Material datepicker](https://material.angular.dev/components/datepicker/overview)                   | Range forms, adapters, locale and min/max                                                                                                                                                                                                                 | Separate display/parser concerns from serialized values                                                                                                             |
-| [Angular Material timepicker (v21)](https://v21.material.angular.dev/components/timepicker/overview) | `matTimepicker` sets the time portion of a `Date` value as a `ControlValueAccessor` and `Validator`, reports `matTimepickerParse` and min/max errors, and composes with `mat-datepicker` over one value through a `DateAdapter` (v21, checked 2026-12-13) | Adopt distinct form errors and separate display/parse concerns; do not compose two fields over one JS `Date`                                                        |
-| [Material Design 3 time pickers](https://m3.material.io/components/time-pickers/accessibility)       | Date and time pickers are specified as separate components; choosing 12-hour or 24-hour format is listed as a supported user action (checked 2026-12-13)                                                                                                  | Deliberate divergence: one native datetime-local control instead of two composed fields, and browser-locale 12/24 display instead of an explicit user format toggle |
-| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                                     | Distinct calendar/zoned values and accessible interaction                                                                                                                                                                                                 | Keep calendar values separate from instants                                                                                                                         |
-| [NG-ZORRO Calendar](https://ng.ant.design/components/calendar/en)                                    | Full/card views and date-cell content                                                                                                                                                                                                                     | Keep a bounded calendar view separate from recurrence/event editing                                                                                                 |
-| Installed Clarity date input                                                                         | Existing visual/form foundation                                                                                                                                                                                                                           | Verify public date composition before replacing it; it does not itself establish our full temporal contract                                                         |
+| Reference                                                                                            | Behavior to learn from                                                                                                                                                                                                                                    | Proposed decision                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [NG-ZORRO DatePicker](https://ng.ant.design/components/date-picker/en)                               | Range input, time selection, disabled dates/times and presets                                                                                                                                                                                             | Build on explicit value types; retain Clarity styles                                                         |
+| [NG-ZORRO TimePicker](https://ng.ant.design/components/time-picker/en)                               | Time-only selection and configurable steps                                                                                                                                                                                                                | Provide a standalone time control before composing date-time                                                 |
+| [Material datepicker](https://material.angular.dev/components/datepicker/overview)                   | Range forms, adapters, locale and min/max                                                                                                                                                                                                                 | Separate display/parser concerns from serialized values                                                      |
+| [Angular Material timepicker (v21)](https://v21.material.angular.dev/components/timepicker/overview) | `matTimepicker` sets the time portion of a `Date` value as a `ControlValueAccessor` and `Validator`, reports `matTimepickerParse` and min/max errors, and composes with `mat-datepicker` over one value through a `DateAdapter` (v21, checked 2026-12-13) | Adopt distinct form errors and separate display/parse concerns; do not compose two fields over one JS `Date` |
+| [Material Design 3 time pickers](https://m3.material.io/components/time-pickers/accessibility)       | Date and time pickers are specified as separate components; choosing 12-hour or 24-hour format is listed as a supported user action (checked 2026-12-13)                                                                                                  | Adopt separate composed date and time fields with browser-locale 12/24-hour display                          |
+| [React Aria DatePicker](https://react-aria.adobe.com/DatePicker)                                     | Distinct calendar/zoned values and accessible interaction                                                                                                                                                                                                 | Keep calendar values separate from instants                                                                  |
+| [NG-ZORRO Calendar](https://ng.ant.design/components/calendar/en)                                    | Full/card views and date-cell content                                                                                                                                                                                                                     | Keep a bounded calendar view separate from recurrence/event editing                                          |
+| Installed Clarity date input                                                                         | Existing visual/form foundation                                                                                                                                                                                                                           | Verify public date composition before replacing it; it does not itself establish our full temporal contract  |
 
 Material cross-check (December 13, 2026): Angular Material v21 ships an official `matTimepicker` that composes with
 `mat-datepicker` over a single value through a shared `DateAdapter`, while Material Design 3 specifies date and time
-pickers as separate components. The approved date-time contract deliberately diverges in two ways: one native
-`<input type="datetime-local">` control rather than two composed fields, and browser-locale 12/24-hour presentation
-rather than an explicit user format toggle. The third slice specifies the production conversion and overlap interaction.
+pickers as separate components. The corrective revision composes two native fields around one zoned Angular value and
+follows the browser’s locale for 12/24-hour presentation. The third slice specifies conversion and overlap interaction.
 
 ## Use cases and acceptance
 
@@ -474,7 +517,7 @@ behavior sections below own exact options and limitations. The remaining tutoria
 new clr-lift component or export (spec revision `3429a3c2`). The time-only control is `TimePickerComponent` /
 `cll-time-picker`, a Clarity-styled wrapper around a native `<input type="time">`, with its API approved at spec
 revision `7f179b80`. The date-time control is `DateTimePickerComponent` / `cll-datetime-picker`, a Clarity-styled
-wrapper around a native `<input type="datetime-local">`, with its API approved at spec revision `462af143`. The
+composition of native date and time inputs. Spec revision `462af143` records the original value API approval. The
 time-only selector remains unimplemented. The `expiry` control in the first snippet below is the date-only API. The
 date-range, date-time-range and calendar selectors and types described below remain proposed and unavailable; date-only,
 time-only and date-time are the contracts approved so far.

@@ -8,10 +8,26 @@
       [defaultExpanded]="false"
       data-testid="date-time-change"
     >
-      <div preview>
-        <cll-datetime-picker [label]="'dateTimeDemo.runAt' | translate" timeZone="UTC" [(ngModel)]="model" />
+      <div preview cds-layout="vertical gap:sm">
+        <label>
+          <input type="checkbox" [(ngModel)]="showSeconds" />
+          {{ 'dateTimeDemo.showSeconds' | translate }}
+        </label>
+        <cll-datetime-picker
+          [label]="'dateTimeDemo.runAt' | translate"
+          timeZone="UTC"
+          [(ngModel)]="model"
+          [showSeconds]="showSeconds()"
+        />
         <p>
-          {{ 'dateTimeDemo.owner' | translate }} <code data-testid="owner-value">{{ model() | json }}</code>
+          {{ 'dateTimeDemo.owner' | translate }}
+          @if (model(); as value) {
+            <time data-testid="owner-value" [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">
+              {{ display(value, showSeconds()) }}
+            </time>
+          } @else {
+            {{ 'dateTimeDemo.empty' | translate }}
+          }
         </p>
       </div>
     </app-demo-playground>
@@ -41,14 +57,18 @@
             {{ 'dateTimeDemo.bounds' | translate }}
             <select
               class="clr-select"
-              [ngModel]="bound()"
-              (ngModelChange)="bound.set($event)"
+              [ngModel]="window()"
+              (ngModelChange)="window.set($event)"
               [ngModelOptions]="{standalone: true}"
             >
-              <option [ngValue]="undefined">{{ 'dateTimeDemo.noBounds' | translate }}</option>
-              <option value="2026-11-01T05:30:00.000Z">2026-11-01T05:30:00.000Z</option>
-              <option value="2026-11-01T06:30:00.000Z">2026-11-01T06:30:00.000Z</option>
+              <option value="standard">{{ 'dateTimeDemo.standardWindow' | translate }}</option>
+              <option value="later">{{ 'dateTimeDemo.laterWindow' | translate }}</option>
+              <option value="unrestricted">{{ 'dateTimeDemo.noBounds' | translate }}</option>
             </select>
+          </label>
+          <label>
+            <input type="checkbox" [(ngModel)]="scheduleShowSeconds" [ngModelOptions]="{standalone: true}" />
+            {{ 'dateTimeDemo.showSeconds' | translate }}
           </label>
           <label>
             <input
@@ -64,25 +84,37 @@
           [label]="'dateTimeDemo.runAt' | translate"
           formControlName="runAt"
           [timeZone]="zone()"
-          [min]="bound()"
-          [max]="bound()"
+          [min]="bounds().min"
+          [max]="bounds().max"
           [readonly]="readonly()"
+          [showSeconds]="scheduleShowSeconds()"
         />
         <div cds-layout="horizontal gap:xs wrap">
-          <button #submitButton type="submit" class="btn btn-primary">{{ 'common.submit' | translate }}</button>
-          <button type="reset" class="btn btn-outline" (click)="saved.set(undefined)">
-            {{ 'common.clear' | translate }}
-          </button>
+          <button #submitButton type="submit" class="btn btn-primary">{{ 'common.save' | translate }}</button>
           <button type="button" class="btn btn-outline" (click)="toggleDisabled()">
             {{ (runAt.disabled ? 'dateTimeDemo.enable' : 'dateTimeDemo.disable') | translate }}
           </button>
         </div>
         <p>
-          {{ 'dateTimeDemo.owner' | translate }} <code data-testid="owner-value">{{ runAt.value | json }}</code>
+          {{ 'dateTimeDemo.owner' | translate }}
+          @if (runAt.value; as value) {
+            <time data-testid="owner-value" [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">
+              {{ display(value, scheduleShowSeconds()) }}
+            </time>
+          } @else {
+            {{ 'dateTimeDemo.empty' | translate }}
+          }
         </p>
         <output data-testid="saved-value">
           @if (saved() !== undefined) {
-            {{ 'dateTimeDemo.saved' | translate }} <code>{{ saved() | json }}</code>
+            {{ 'dateTimeDemo.saved' | translate }}
+            @if (saved(); as value) {
+              <time [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">
+                {{ display(value, scheduleShowSeconds()) }}
+              </time>
+            } @else {
+              {{ 'dateTimeDemo.empty' | translate }}
+            }
           }
         </output>
       </form>
@@ -97,14 +129,25 @@
     >
       <form preview [formGroup]="deferredForm" (ngSubmit)="saveDeferred()" cds-layout="vertical gap:sm">
         <cll-datetime-picker [label]="'dateTimeDemo.runAt' | translate" formControlName="runAt" />
-        <button type="submit" class="btn btn-primary">{{ 'common.submit' | translate }}</button>
+        <button type="submit" class="btn btn-primary">{{ 'common.save' | translate }}</button>
         <p>
           {{ 'dateTimeDemo.owner' | translate }}
-          <code data-testid="owner-value">{{ deferred.fields.runAt.value() | json }}</code>
+          @if (deferred.fields.runAt.value(); as value) {
+            <time data-testid="owner-value" [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">
+              {{ display(value) }}
+            </time>
+          } @else {
+            {{ 'dateTimeDemo.empty' | translate }}
+          }
         </p>
         <output data-testid="saved-value">
           @if (deferredSaved() !== undefined) {
-            {{ 'dateTimeDemo.saved' | translate }} <code>{{ deferredSaved() | json }}</code>
+            {{ 'dateTimeDemo.saved' | translate }}
+            @if (deferredSaved(); as value) {
+              <time [attr.datetime]="value.instant" [attr.data-zone]="value.timeZone">{{ display(value) }}</time>
+            } @else {
+              {{ 'dateTimeDemo.empty' | translate }}
+            }
           }
         </output>
       </form>
